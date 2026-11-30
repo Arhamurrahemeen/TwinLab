@@ -1,0 +1,5 @@
+# TwinLab exhibition rig: ESP32 + MPU6050 + SHT31 + LM393 on a 775 motor (ESP-IDF 6.x)
+cmake_minimum_required(VERSION 3.22.1)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+idf_build_set_property(MINIMAL_BUILD ON)
+project(twinlab_rig_v1)

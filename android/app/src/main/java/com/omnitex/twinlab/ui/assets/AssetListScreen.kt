@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -128,8 +129,9 @@ private fun MachineRow(d: Device, engine: com.google.android.filament.Engine, mo
             .background(Color.White)
             .border(if (st == Status.DANGER) 2.dp else 1.dp, if (st == Status.DANGER) Danger else Rule),
     ) {
-        Row(Modifier.fillMaxWidth().height(124.dp)) {
-            Twin3D(d, engine, modelLoader, background = Tile, modifier = Modifier.width(112.dp).height(124.dp))
+        // No fixed row height: the text column decides it, so nothing clips at any font scale.
+        Row(Modifier.fillMaxWidth().heightIn(min = 124.dp)) {
+            Twin3D(d, engine, modelLoader, background = Tile, modifier = Modifier.width(112.dp).height(132.dp))
             Column(
                 Modifier.padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

@@ -122,7 +122,7 @@ fun StatusChip(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             StatusIcon(status, fg, (fontSize.value * 0.95f).dp)
-            Text(label, color = fg, fontSize = fontSize, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            if (label.isNotEmpty()) Text(label, color = fg, fontSize = fontSize, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
     }
 }
@@ -158,4 +158,4 @@ private fun StatusIcon(status: Status, color: Color, size: Dp) {
 /** Compact full-width chip used in the shade-card ribbon (no text, pattern + icon only). */
 @Composable
 fun RibbonChip(status: Status, modifier: Modifier = Modifier) =
-    StatusChip(status, modifier.fillMaxWidth(), height = 28.dp, fontSize = 0.sp, label = "")
+    StatusChip(status, modifier.fillMaxWidth(), height = 28.dp, fontSize = 17.sp, label = "")
