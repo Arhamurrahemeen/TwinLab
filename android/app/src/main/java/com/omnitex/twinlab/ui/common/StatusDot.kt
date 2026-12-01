@@ -46,13 +46,6 @@ import com.omnitex.twinlab.ui.theme.NoSignal
 import com.omnitex.twinlab.ui.theme.CardMount
 import com.omnitex.twinlab.ui.theme.Ok
 
-/** Severity text colour for an alert severity string (alerts list). */
-fun severityColor(severity: String): Color = when (severity.lowercase()) {
-    "critical" -> Danger
-    "warning" -> Check
-    else -> NoSignal
-}
-
 private fun reduceMotion(ctx: android.content.Context): Boolean =
     android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
@@ -128,7 +121,7 @@ fun StatusChip(
 }
 
 @Composable
-private fun StatusIcon(status: Status, color: Color, size: Dp) {
+fun StatusIcon(status: Status, color: Color, size: Dp) {
     Canvas(Modifier.size(size)) {
         val w = this.size.width
         val sw = w * 0.12f

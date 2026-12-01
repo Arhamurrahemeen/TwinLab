@@ -205,7 +205,8 @@ function frame() {
     if (R <= L || B <= T || B < 0 || T > H || r.width < 2) continue
     applyLook(v, t)
     v.mixer?.update(dt)
-    if (!reduceMotion()) {
+    if (reduceMotion()) v.root.position.set(0, 0, 0)   // don't freeze a DANGER twin mid-shake
+    else {
       if (v.state.status === 'danger' && v.state.running !== false) {
         v.root.position.x = Math.sin(t * 61) * 0.025
         v.root.position.z = Math.cos(t * 47) * 0.02
@@ -228,12 +229,21 @@ function frame() {
     renderer.setScissor(L, H - B, R - L, B - T)
     renderer.render(v.scene, v.cam)
     if (v.opts.pinsEl) {
+      // pins are laid out in the pin layer's box, which needn't coincide with the twin's (phone layout)
+      const pr = v.opts.pinsEl.getBoundingClientRect()
+      const placed = []
       for (const p of v.opts.pinsEl.querySelectorAll('[data-pin]')) {
         const node = v.pins.get(p.dataset.pin)
         if (!node) continue
         node.getWorldPosition(tmp).project(v.cam)
-        p.style.left = `${((tmp.x + 1) / 2) * r.width}px`
-        p.style.top = `${((1 - tmp.y) / 2) * r.height - 4}px`
+        const x = r.left - pr.left + ((tmp.x + 1) / 2) * r.width
+        let y = r.top - pr.top + ((1 - tmp.y) / 2) * r.height - 4
+        // ponytail: one-pass nudge (O(n²) over 2-4 pins); a real label layout if machines ever get many parts
+        const w = p.offsetWidth, h = p.offsetHeight
+        for (const q of placed) if (Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < h) y = q.y + h + 4   // down: toward the machine, never into the title
+        placed.push({ x, y, w })
+        p.style.left = `${x}px`
+        p.style.top = `${y}px`
         p.style.visibility = tmp.z < 1 ? 'visible' : 'hidden'
       }
     }

@@ -44,12 +44,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.omnitex.twinlab.data.SensorHealth
 import com.omnitex.twinlab.domain.Status
 import com.omnitex.twinlab.domain.TwinParts
+import com.omnitex.twinlab.ui.common.ErrorState
 import com.omnitex.twinlab.ui.common.StatusChip
 import com.omnitex.twinlab.ui.common.TwinLabTopBar
-import com.omnitex.twinlab.ui.common.relativeTime
-import com.omnitex.twinlab.ui.common.severityColor
+import com.omnitex.twinlab.ui.alerts.AlertRow
+import com.omnitex.twinlab.ui.common.StatusIcon
 import com.omnitex.twinlab.ui.theme.CardMount
 import com.omnitex.twinlab.ui.theme.Check
+import com.omnitex.twinlab.ui.theme.CheckInk
 import com.omnitex.twinlab.ui.theme.Danger
 import com.omnitex.twinlab.ui.theme.Indigo
 import com.omnitex.twinlab.ui.theme.Ink2
@@ -58,15 +60,16 @@ import com.omnitex.twinlab.ui.theme.Rule
 import com.omnitex.twinlab.ui.theme.Rule2
 import com.omnitex.twinlab.ui.theme.Selected
 import com.omnitex.twinlab.ui.twin.Twin3D
-import io.github.sceneview.rememberEngine
-import io.github.sceneview.rememberModelLoader
 
 @Composable
-fun AssetDetailScreen(vm: AssetDetailViewModel, onBack: () -> Unit) {
+fun AssetDetailScreen(
+    vm: AssetDetailViewModel,
+    engine: com.google.android.filament.Engine,
+    modelLoader: io.github.sceneview.loaders.ModelLoader,
+    onBack: () -> Unit,
+) {
     val s by vm.state.collectAsStateWithLifecycle()
     val d = s.device
-    val engine = rememberEngine()
-    val modelLoader = rememberModelLoader(engine)
 
     Scaffold(
         topBar = {
@@ -77,9 +80,10 @@ fun AssetDetailScreen(vm: AssetDetailViewModel, onBack: () -> Unit) {
         },
     ) { pad ->
         if (d == null) {
-            Box(Modifier.fillMaxSize().padding(pad).padding(24.dp), contentAlignment = Alignment.Center) {
-                if (s.error != null) Text("Can’t load this machine.\n${s.error}", color = MaterialTheme.colorScheme.error)
-                else CircularProgressIndicator()
+            if (s.error != null) {
+                ErrorState(title = "Can’t load this machine right now", onRetry = { vm.refresh() }, modifier = Modifier.padding(pad))
+            } else {
+                Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
             return@Scaffold
         }
@@ -116,9 +120,9 @@ fun AssetDetailScreen(vm: AssetDetailViewModel, onBack: () -> Unit) {
                                     selected = sh.sensor == s.selectedSensor,
                                     onClick = { vm.select(sh.sensor) },
                                     label = { Text("${sh.label} · ${fmt(sh.value)} ${sh.unit}".trim()) },
-                                    leadingIcon = if (Status.parse(sh.status) != Status.OK) {
-                                        { StatusMark(Status.parse(sh.status)) }
-                                    } else null,
+                                    leadingIcon = Status.parse(sh.status).takeIf { it != Status.OK }?.let { st ->
+                                        { StatusIcon(st, if (st == Status.CHECK) CheckInk else if (st == Status.DANGER) Danger else Ink2, 16.dp) }
+                                    },
                                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Selected),
                                 )
                             }
@@ -130,11 +134,7 @@ fun AssetDetailScreen(vm: AssetDetailViewModel, onBack: () -> Unit) {
             if (s.alerts.isNotEmpty()) {
                 item { Text("Recent alerts", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
                 items(s.alerts.take(10), key = { "a-${it.ts}-${it.sensor}-${it.alert_type}" }) { a ->
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                        Text("${a.severity.uppercase()} · ${a.sensor.replace('_', ' ')}", color = severityColor(a.severity), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(a.message_en.ifBlank { a.detail }, style = MaterialTheme.typography.bodyMedium)
-                        Text(relativeTime(a.created_at.ifBlank { a.ts.toString() }), color = Ink2, fontSize = 12.sp)
-                    }
+                    AlertRow(a, d.name)
                 }
             }
         }
@@ -157,11 +157,6 @@ private fun TrendBox(status: Status, title: String, text: String, checks: List<S
     }
 }
 
-@Composable
-private fun StatusMark(st: Status) = Box(Modifier.padding(2.dp)) {
-    Canvas(Modifier.size(10.dp)) { drawCircle(if (st == Status.DANGER) Danger else if (st == Status.CHECK) Check else NoSignal, 5.dp.toPx()) }
-}
-
 /** Last hour of the selected sensor: limit as a dashed line, breach onset marked. */
 @Composable
 private fun HistoryChart(s: SensorHealth, values: List<Double>) {
@@ -175,7 +170,7 @@ private fun HistoryChart(s: SensorHealth, values: List<Double>) {
             return@Column
         }
         val st = Status.parse(s.status)
-        val line = when (st) { Status.DANGER -> Danger; Status.CHECK -> Color(0xFF9A6B00); else -> Indigo }
+        val line = when (st) { Status.DANGER -> Danger; Status.CHECK -> CheckInk; else -> Indigo }
         val limits = listOfNotNull(s.min, s.max)
         val out = { v: Double -> (s.max != null && v > s.max) || (s.min != null && v < s.min) }
         var onset = -1

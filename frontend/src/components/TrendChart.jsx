@@ -1,7 +1,8 @@
 // One sensor over time: the limit drawn as a dashed line, and the moment the
 // current breach started marked, so "since when?" never needs a second look.
 const W = 520, H = 190, L = 40, R = 510, T = 32, B = 170
-const INK = { danger: '#C8281E', check: '#9A6B00', ok: '#1B2F5E', no_signal: '#7A8591' }
+// SVG presentation attributes can't read CSS vars: these mirror index.css (--danger, --check-ink, --indigo, --nosig)
+const INK = { danger: '#C8281E', check: '#7A5200', ok: '#1B2F5E', no_signal: '#7A8591' }
 
 export default function TrendChart({ points, min, max, unit, status, sinceMs }) {
   if (points.length < 2) return <p className="p chart__empty">Not enough recent readings to draw a trend.</p>
@@ -48,10 +49,10 @@ export default function TrendChart({ points, min, max, unit, status, sinceMs }) 
       ))}
       <polyline points={points.map((p) => `${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke={col} strokeWidth="2.5" strokeLinejoin="round" />
       <line x1={L} x2={R} y1={B} y2={B} stroke="#C6CFDB" />
-      <text x={L - 6} y={Y(hi - pad) + 4} textAnchor="end" fontSize="11" fill="#55627A">{+(hi - pad).toFixed(1)}</text>
-      <text x={L - 6} y={Y(lo + pad) + 4} textAnchor="end" fontSize="11" fill="#55627A">{+(lo + pad).toFixed(1)}</text>
-      <text x={L} y={H - 2} fontSize="11" fill="#55627A">−{span} min</text>
-      <text x={R} y={H - 2} textAnchor="end" fontSize="11" fill="#55627A">now</text>
+      <text x={L - 6} y={Y(hi - pad) + 4} textAnchor="end" fontSize="12" fill="#55627A">{+(hi - pad).toFixed(1)}</text>
+      <text x={L - 6} y={Y(lo + pad) + 4} textAnchor="end" fontSize="12" fill="#55627A">{+(lo + pad).toFixed(1)}</text>
+      <text x={L} y={H - 2} fontSize="12" fill="#55627A">−{span} min</text>
+      <text x={R} y={H - 2} textAnchor="end" fontSize="12" fill="#55627A">now</text>
     </svg>
   )
 }

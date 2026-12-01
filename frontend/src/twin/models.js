@@ -17,7 +17,9 @@ export function kindFor(assetType) {
   return 'pump'
 }
 
-const PAINT = { genset: 0xd9a441, compressor: 0x4f7fb0, pump: 0x3f8a70 }
+// Only trouble is dyed: machine paint stays in slate/steel greys so red, amber and green on a
+// twin always mean status (a mustard genset read as CHECK on the TV). Kinds differ by shape.
+const PAINT = { genset: 0x5d6b80, compressor: 0x7a8aa3, pump: 0x66778a }
 
 function factory(kind) {
   const cache = new Map()
@@ -86,7 +88,7 @@ export function buildModel(kind) {
   if (kind === 'genset') {
     add(box(2.5, 0.28, 1.05, M.dark('tank')), 'tank', 0, 0.14, 0)
     add(box(2.2, 1.05, 0.92, M.paint('engine')), 'engine', -0.05, 0.8, 0)
-    for (let i = 0; i < 6; i++) add(box(0.1, 0.55, 0.02, M.tone('engine', 0xb98a34)), 'engine', -0.85 + i * 0.22, 0.82, 0.47)
+    for (let i = 0; i < 6; i++) add(box(0.1, 0.55, 0.02, M.tone('engine', 0x4a5566)), 'engine', -0.85 + i * 0.22, 0.82, 0.47)
     add(box(0.7, 0.05, 0.5, M.steel('engine')), 'engine', -0.35, 1.35, 0)
     add(box(0.08, 0.9, 0.84, M.black('radiator')), 'radiator', 1.1, 0.79, 0)
     const guard = ring(0.4, 0.025, M.steel('radiator'))
@@ -155,7 +157,7 @@ export function buildModel(kind) {
     c.rotation.z = Math.PI / 2
     c.name = 'part_coupling'
     cp.add(c)
-    const key = box(0.2, 0.04, 0.25, M.tone('coupling', 0xe8a317))
+    const key = box(0.2, 0.04, 0.25, M.tone('coupling', 0x2e3946))
     key.name = 'part_coupling'
     cp.add(key)
     const vol = cyl(0.4, 0.34, M.steel('pump'))

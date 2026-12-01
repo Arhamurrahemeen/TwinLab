@@ -17,6 +17,20 @@ router = APIRouter()
 
 _SAFE_ID = re.compile(r"^[\w\-]+$")
 TREND_WINDOW_MIN = 5   # match the detail chart, which plots the last few hundred readings
+HISTORY_TTL_S = 15     # a 30 min trend doesn't move in 15 s; every open screen polls /health every 3 s
+
+# ponytail: in-process dict, unbounded by device count (fine for a plant's fleet); move to a TTL lib if devices run to thousands
+_history_cache: dict = {}
+
+
+async def _cached_history(device_id: str, sensor: str, minutes: int) -> list[tuple[float, float]]:
+    key = (device_id, sensor, minutes)
+    hit = _history_cache.get(key)
+    if hit and time.time() - hit[0] < HISTORY_TTL_S:
+        return hit[1]
+    pts = await asyncio.to_thread(_history, device_id, sensor, minutes)
+    _history_cache[key] = (time.time(), pts)
+    return pts
 
 
 def _public(device: dict) -> dict:
@@ -72,7 +86,7 @@ async def device_health(device_id: str):
             minutes = TREND_WINDOW_MIN
             if since:
                 minutes = min(30, max(1, int((time.time() * 1000 - since) / 60000) + 1))
-            pts = await asyncio.to_thread(_history, device_id, sensor, minutes)
+            pts = await _cached_history(device_id, sensor, minutes)
             if since:
                 pts = [p for p in pts if p[0] * 1000 >= since] or pts
         except Exception as e:  # log-and-continue: verdict still useful without history

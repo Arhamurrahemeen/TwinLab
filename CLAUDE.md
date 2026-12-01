@@ -205,6 +205,7 @@ History: `phase-1..4` = original build (done). v2 rebuild continues as **phase-5
 | 18 | `phase/phase-18.md` | App-wide theme refresh: shared `TwinLabTopBar` (shadow + tinted icons) across all 4 screens, card-based asset list + alert rows, glow-ring status dots, warmer background. Launcher icon artwork scaled to 80% for breathing room. | ✅ |
 | 19 | `phase/phase-19.md` | Twin shake fix: simulator gets a real g-scale `vibration` branch (was publishing ~53 "g" fallback), sim-control Vibration slider, `TwinMapping` shake gain/cap retuned to g-scale. | ⬜ |
 | 20 | `phase/phase-20.md` | Shade Card redesign: backend `health.py` is the one status verdict (DANGER / CHECK / OK / NO SIGNAL + fault trend), `/fleet` + `/devices/{id}/health`. Web dashboard and Android app rebuilt around live 3D twins of every machine; status as word + icon + pattern, worst machine first; TV floor view. Design system in `DESIGN.md`, product truth in `PRODUCT.md`. | ✅ |
+| 21 | `phase/phase-21.md` | Critique/audit hardening: Android crash on leaving the list (one shared Filament engine) + cold-start deep link, friendly errors with Retry, Shade Card Alerts screen (names, Roman Urdu first), neutral twin paint, live-consistent detail values, `/health` history cache, web dialogs/labels/landmarks, phone-width stage layout. | ✅ |
 
 Update the Status column (⬜ → ✅) as each phase's "Actually achieved" is written. Use ⏸ for phases explicitly deferred (scope moved elsewhere or postponed to a later cycle).
 

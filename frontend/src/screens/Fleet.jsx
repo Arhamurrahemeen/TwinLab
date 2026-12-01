@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { getFleet, getFeed, discoverDevices } from '../api'
 import { usePoll } from '../hooks/usePoll'
-import { StatusChip, WORD, limitText } from '../status'
+import { StatusChip, WORD, RANK, limitText } from '../status'
 import { openMachine } from '../nav'
 import Twin from '../twin/Twin'
 import TopBar from '../components/TopBar'
@@ -34,12 +34,12 @@ function stillActive(a, byId) {
   return !!s && (s.status === 'danger' || s.status === 'check')
 }
 
-function Tile({ d, big, rows }) {
+function Tile({ d, big }) {
   const h = d.health
   return (
-    <button className={`t ${big ? 't--big' : ''} ${h.status === 'no_signal' ? 't--grey' : ''}`} onClick={() => openMachine(d.device_id)}>
+    <button className={`t ${big ? 't--big' : ''} ${h.status === 'no_signal' ? 't--grey' : ''}`} onClick={() => openMachine(d.device_id)} aria-label={`${d.name}: ${WORD[h.status]}. ${h.headline}`}>
       <span className={`tag ${d.source === 'hardware' ? 'tag--real' : ''}`}>{d.source === 'hardware' ? 'REAL SENSOR' : 'SIMULATED'}</span>
-      <h3>{d.name}</h3>
+      <span className="t__n">{d.name}</span>
       <span className="p">{plantOf(d)}{big && d.asset_type ? ` · ${d.asset_type.replace(/_/g, ' ')}` : ''}</span>
       <Twin device={d} spin="hover" className="t__twin" />
       {big && <span className="hint">Open to rotate the twin and inspect each part</span>}
@@ -54,7 +54,7 @@ function Tile({ d, big, rows }) {
 }
 
 export default function Fleet() {
-  const { data: fleet, error } = usePoll(getFleet, 3000)
+  const { data: fleet, error, reload } = usePoll(getFleet, 3000)
   const { data: feed } = usePoll(() => getFeed(12), 5000)
   const { data: unregistered } = usePoll(discoverDevices, 15000)
   const [plant, setPlant] = useState(null)
@@ -73,17 +73,21 @@ export default function Fleet() {
   const attention = useMemo(() => {
     const seen = new Set()
     const byId = Object.fromEntries((fleet ?? []).map((d) => [d.device_id, d]))
-    return (feed ?? []).filter((a) => stillActive(a, byId)).filter((a) => {
+    const list = (feed ?? []).filter((a) => stillActive(a, byId)).filter((a) => {
       const k = `${a.device_id}|${a.sensor}|${a.alert_type}`
       if (seen.has(k)) return false
       seen.add(k)
       return true
-    }).slice(0, 8)
+    })
+    // worst first, like every other list: DANGER above CHECK, consumables (shown as DUE) last; newest first within a status
+    const rank = (a) => a.alert_type === 'consumable_reorder' ? 9 : RANK[FEED_STATUS[a.severity] ?? 'check']
+    return [...list].sort((x, y) => rank(x) - rank(y)).slice(0, 8)
   }, [feed, fleet])
   const names = Object.fromEntries((fleet ?? []).map((d) => [d.device_id, d.name]))
 
   return (
-    <div className="screen">
+    <main className="screen">
+      <h1 className="sr-only">All machines</h1>
       <TopBar live={!error} actions={<a className="btn-o" href="#/floor">Floor view (TV)</a>}>
         <nav className="tabs" aria-label="Plants">
           <button className="tab" aria-pressed={!plant} onClick={() => setPlant(null)}>All plants · {fleet?.length ?? 0}</button>
@@ -93,20 +97,25 @@ export default function Fleet() {
         </nav>
       </TopBar>
 
-      <div className="rib" role="list" aria-label="Every machine, worst first">
+      <nav className="rib" aria-label="Every machine, worst first">
         {shown.map((d) => (
-          <button key={d.device_id} role="listitem" className="rc" onClick={() => openMachine(d.device_id)} aria-label={`${d.name}: ${WORD[d.health.status]}`}>
+          <button key={d.device_id} className="rc" onClick={() => openMachine(d.device_id)} aria-label={`${d.name}: ${WORD[d.health.status]}`}>
             <StatusChip status={d.health.status} size="lg" />
             <span className="rc__n">{d.name}</span>
           </button>
         ))}
-      </div>
+      </nav>
 
-      {error && !fleet && <p className="empty">Can’t reach the TwinLab backend. Check that it is running on port 8000.</p>}
+      {error && !fleet && (
+        <div className="empty" role="alert">
+          <p>Can’t reach TwinLab right now. It keeps trying every few seconds; if this stays, check that the TwinLab server is running.</p>
+          <p><button className="btn" onClick={reload}>Retry</button></p>
+        </div>
+      )}
       {fleet && shown.length === 0 && <p className="empty">No machines registered yet. Add one to see its twin here.</p>}
 
       <div className="fleet" style={{ '--rows': rows }}>
-        {shown.map((d, i) => <Tile key={d.device_id} d={d} big={i === 0 && lead} rows={rows} />)}
+        {shown.map((d, i) => <Tile key={d.device_id} d={d} big={i === 0 && lead} />)}
         <button className="t t--add" onClick={() => setAdding(true)}>
           <b>+ Add machine</b>
           <span className="p">{unregistered?.length ? `${unregistered.length} sensor${unregistered.length > 1 ? 's' : ''} found, not registered yet` : 'Register a sensor node'}</span>
@@ -125,6 +134,6 @@ export default function Fleet() {
       </div>
 
       {adding && <RegisterDevice onCreated={() => setAdding(false)} onClose={() => setAdding(false)} />}
-    </div>
+    </main>
   )
 }

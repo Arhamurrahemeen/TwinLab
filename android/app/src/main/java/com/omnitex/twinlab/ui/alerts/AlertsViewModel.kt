@@ -15,7 +15,7 @@ class AlertsViewModel(
 
     sealed interface UiState {
         data object Loading : UiState
-        data class Content(val alerts: List<Alert>) : UiState
+        data class Content(val alerts: List<Alert>, val names: Map<String, String> = emptyMap()) : UiState
         data class Error(val msg: String) : UiState
     }
 
@@ -30,7 +30,10 @@ class AlertsViewModel(
             return@launch
         }
         try {
-            _state.value = UiState.Content(api.getAlerts(limit = 100))
+            val alerts = api.getAlerts(limit = 100)
+            // names are a nicety: alerts still show (by device ID) if /fleet fails
+            val names = runCatching { api.getFleet().associate { it.device_id to it.name } }.getOrDefault(emptyMap())
+            _state.value = UiState.Content(alerts, names)
         } catch (e: Exception) {
             _state.value = UiState.Error(e.message ?: "Failed to load alerts")
         }

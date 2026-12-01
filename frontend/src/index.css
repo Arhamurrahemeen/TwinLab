@@ -35,6 +35,8 @@
   --check-tint: #F6E3B4;
   --check-ink: #7A5200;
   --ok: #2F8F5B;
+  --ok-ink: #22714A;   /* OK as small text on white; --ok alone is 4.0:1 */
+  --field: #8A96A8;    /* input borders: 3:1 on white (--rule is a hairline, 1.6:1) */
   --nosig: #7A8591;
   --focus: #3D7BD9;
   --font: 'Archivo', system-ui, sans-serif;
@@ -56,6 +58,8 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+:root { color-scheme: light; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--rule); border: 2px solid var(--card); }
 ::-webkit-scrollbar-track { background: transparent; }

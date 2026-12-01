@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.omnitex.twinlab.data.Device
 import com.omnitex.twinlab.domain.Status
+import com.omnitex.twinlab.ui.common.ErrorState
 import com.omnitex.twinlab.ui.common.RibbonChip
 import com.omnitex.twinlab.ui.common.StatusChip
 import com.omnitex.twinlab.ui.common.TwinLabTopBar
@@ -50,20 +51,17 @@ import com.omnitex.twinlab.ui.theme.Ink2
 import com.omnitex.twinlab.ui.theme.Rule
 import com.omnitex.twinlab.ui.theme.Tile
 import com.omnitex.twinlab.ui.twin.Twin3D
-import io.github.sceneview.rememberEngine
-import io.github.sceneview.rememberModelLoader
 
 @Composable
 fun AssetListScreen(
     vm: AssetListViewModel,
+    engine: com.google.android.filament.Engine,
+    modelLoader: io.github.sceneview.loaders.ModelLoader,
     onOpen: (String) -> Unit,
     onAlerts: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    // One Filament engine for every twin in the list.
-    val engine = rememberEngine()
-    val modelLoader = rememberModelLoader(engine)
 
     Scaffold(
         topBar = {
@@ -78,9 +76,12 @@ fun AssetListScreen(
     ) { pad ->
         when (val s = state) {
             AssetListViewModel.UiState.Loading -> Center(pad) { CircularProgressIndicator() }
-            is AssetListViewModel.UiState.Error -> Center(pad) {
-                Text("Can’t reach TwinLab.\n${s.msg}\nCheck the backend address in Settings.", color = MaterialTheme.colorScheme.error)
-            }
+            is AssetListViewModel.UiState.Error -> ErrorState(
+                title = "Can’t reach TwinLab right now",
+                onRetry = vm::refresh,
+                onSettings = onSettings,
+                modifier = Modifier.padding(pad),
+            )
             is AssetListViewModel.UiState.Content -> Column(Modifier.fillMaxSize().padding(pad)) {
                 Summary(s)
                 if (s.machines.isEmpty()) {

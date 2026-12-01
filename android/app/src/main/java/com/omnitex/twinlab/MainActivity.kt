@@ -35,6 +35,8 @@ import com.omnitex.twinlab.ui.detail.AssetDetailViewModel
 import com.omnitex.twinlab.ui.settings.SettingsScreen
 import com.omnitex.twinlab.ui.settings.SettingsViewModel
 import com.omnitex.twinlab.ui.theme.TwinLabTheme
+import io.github.sceneview.rememberEngine
+import io.github.sceneview.rememberModelLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,8 +63,10 @@ class MainActivity : ComponentActivity() {
                     if (baseUrl != null) registerFcmToken()
                 }
 
-                AppRoot(
-                    hasBackend = baseUrl != null,
+                // baseUrl falls back to a default once DataStore loads, so null only means "still loading".
+                // Building the nav graph before that sent a cold-start notification tap to the wrong screen.
+                if (baseUrl != null) AppRoot(
+                    hasBackend = true,
                     container = container,
                     deepLinkDevice = deepLinkDevice,
                     onDeepLinkHandled = { deepLinkDevice = null },
@@ -110,6 +114,10 @@ private fun AppRoot(
     onDeepLinkHandled: () -> Unit,
 ) {
     val nav = rememberNavController()
+    // One Filament engine for the whole app. A per-screen engine was destroyed on navigation while
+    // gltfio still held its models -> native SIGSEGV in libgltfio when leaving the machine list.
+    val engine = rememberEngine()
+    val modelLoader = rememberModelLoader(engine)
     val start = if (hasBackend) Routes.ASSETS else Routes.SETTINGS
 
     LaunchedEffect(deepLinkDevice, hasBackend) {
@@ -131,7 +139,7 @@ private fun AppRoot(
                 onSaved = {
                     nav.navigate(Routes.ASSETS) { popUpTo(Routes.SETTINGS) { inclusive = true } }
                 },
-                canGoBack = hasBackend,
+                canGoBack = hasBackend && nav.previousBackStackEntry != null,
                 onBack = { nav.popBackStack() },
             )
         }
@@ -140,6 +148,8 @@ private fun AppRoot(
             val vm: AssetListViewModel = viewModel(factory = container.factory)
             AssetListScreen(
                 vm = vm,
+                engine = engine,
+                modelLoader = modelLoader,
                 onOpen = { id -> nav.navigate(Routes.detail(id)) },
                 onAlerts = { nav.navigate(Routes.ALERTS) },
                 onSettings = { nav.navigate(Routes.SETTINGS) },
@@ -164,7 +174,7 @@ private fun AppRoot(
                 nav.popBackStack()
             } else {
                 val vm: AssetDetailViewModel = viewModel(factory = container.detailFactory(deviceId))
-                AssetDetailScreen(vm = vm, onBack = { nav.popBackStack() })
+                AssetDetailScreen(vm = vm, engine = engine, modelLoader = modelLoader, onBack = { nav.popBackStack() })
             }
         }
     }

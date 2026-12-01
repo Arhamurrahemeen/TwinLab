@@ -1,3 +1,4 @@
+import Modal from './Modal'
 import { useState } from 'react'
 import { updateThreshold, buildThresholds } from '../threshold-utils'
 import { sensorOptionsFor } from '../sensor-options'
@@ -97,12 +98,7 @@ export default function EditDevice({ device, onUpdated, onClose }) {
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={e => e.stopPropagation()}>
-        <div className="modal-header">
-          <span className="modal-title">Edit Device</span>
-          <button className="modal-close" onClick={onClose} aria-label="Close"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4 16 16M16 4 4 16" stroke="currentColor" strokeWidth="2.2" /></svg></button>
-        </div>
+    <Modal title="Edit machine" onClose={onClose}>
 
         <form className="modal-form" onSubmit={submit}>
           <label className="field-label">Device ID</label>
@@ -203,6 +199,7 @@ export default function EditDevice({ device, onUpdated, onClose }) {
                     placeholder="—"
                     value={thresholds[sensor]?.min ?? ''}
                     onChange={e => setThreshold(sensor, 'min', e.target.value)}
+                    aria-label={`${sensor} min`}
                   />
                   <input
                     className="field-input threshold-input"
@@ -210,6 +207,7 @@ export default function EditDevice({ device, onUpdated, onClose }) {
                     placeholder="—"
                     value={thresholds[sensor]?.max ?? ''}
                     onChange={e => setThreshold(sensor, 'max', e.target.value)}
+                    aria-label={`${sensor} max`}
                   />
                 </div>
               ))}
@@ -222,7 +220,6 @@ export default function EditDevice({ device, onUpdated, onClose }) {
             {saving ? 'Saving…' : 'Save Changes'}
           </button>
         </form>
-      </div>
-    </div>
+    </Modal>
   )
 }

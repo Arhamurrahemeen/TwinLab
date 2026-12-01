@@ -24,7 +24,7 @@ export default function ChatPanel({ device }) {
       setMessages(prev => [...prev, { role: 'ai', text: 'Connection error. Please try again.' }])
     } finally {
       setLoading(false)
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 50)
     }
   }
 
@@ -53,7 +53,7 @@ export default function ChatPanel({ device }) {
             <span className="chat-sub">Urdu / English</span>
           </div>
 
-          <div className="chat-messages">
+          <div className="chat-messages" role="log" aria-live="polite">
             {messages.length === 0 && (
               <p className="chat-empty">
                 Ask about your device — in Urdu or English.<br />
@@ -75,6 +75,7 @@ export default function ChatPanel({ device }) {
 
           <div className="chat-input-row">
             <textarea
+              aria-label="Message to the TwinLab assistant"
               className="chat-input"
               rows={2}
               placeholder="Type in Urdu or English…"
