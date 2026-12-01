@@ -65,6 +65,9 @@ Needed even in USB mode, because `main.c` always includes it. For `RIG_WIFI 1`, 
 
 ## Build & flash (ESP-IDF 6.x)
 
+Use a terminal **without** the TwinLab `.venv` active (run `deactivate` first). Otherwise the
+activation script loses cmake/ninja from PATH and `idf.py build` fails with *"cmake" must be available on the PATH*.
+
 ```powershell
 cd firmware\twinlab_rig_v1
 . C:\Espressif\tools\Microsoft.v6.0.2.PowerShell_profile.ps1

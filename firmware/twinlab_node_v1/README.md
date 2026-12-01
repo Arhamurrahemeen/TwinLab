@@ -47,6 +47,9 @@ There is no `DEVICE_ID` setting; the MAC provides it. `secrets.h` is gitignored.
 
 ## Build & flash (ESP-IDF 6.x)
 
+Use a terminal **without** the TwinLab `.venv` active (run `deactivate` first). Otherwise the
+activation script loses cmake/ninja from PATH and `idf.py build` fails with *"cmake" must be available on the PATH*.
+
 ```powershell
 cd D:\TwinLab_v2\firmware\twinlab_node_v1
 . C:\Espressif\tools\Microsoft.v6.0.2.PowerShell_profile.ps1   # activate ESP-IDF in this shell
