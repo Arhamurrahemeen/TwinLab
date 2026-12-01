@@ -66,6 +66,8 @@ Needed even in USB mode, because `main.c` always includes it. For `RIG_WIFI 1`, 
 ## Build & flash (ESP-IDF 6.x)
 
 ```powershell
+cd firmware\twinlab_rig_v1
+. C:\Espressif\tools\Microsoft.v6.0.2.PowerShell_profile.ps1
 idf.py set-target esp32      # first time only
 idf.py build
 idf.py -p COM<N> flash monitor

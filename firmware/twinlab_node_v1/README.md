@@ -47,9 +47,9 @@ There is no `DEVICE_ID` setting; the MAC provides it. `secrets.h` is gitignored.
 
 ## Build & flash (ESP-IDF 6.x)
 
-From an ESP-IDF shell, in this folder:
-
 ```powershell
+cd D:\TwinLab_v2\firmware\twinlab_node_v1
+. C:\Espressif\tools\Microsoft.v6.0.2.PowerShell_profile.ps1   # activate ESP-IDF in this shell
 idf.py set-target esp32      # first time only
 idf.py build
 idf.py -p COM<N> flash monitor

@@ -51,3 +51,9 @@ firmware/twinlab_rig_v1/build/
 firmware/twinlab_rig_v1/sdkconfig
 firmware/twinlab_rig_v1/sdkconfig.old
 logs/
+
+# Local-only: Cloudflare account cache, editor configs, Office lock files
+.cloudflare/
+.vscode/
+.clangd
+~$*
