@@ -14,7 +14,7 @@
 [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white&style=flat-square)](https://docker.com)
 [![Groq](https://img.shields.io/badge/Groq-F55036?logo=groq&logoColor=white&style=flat-square)](https://groq.com)
 
-[![MVP v2](https://img.shields.io/badge/MVP%20v2-Phase%2014%20%C2%B7%20Android%20app-539091?style=flat-square)]()
+[![MVP v2](https://img.shields.io/badge/MVP%20v2-Phase%2020%20%C2%B7%20Shade%20Card-539091?style=flat-square)]()
 [![Status](https://img.shields.io/badge/Status-Active%20Build-orange?style=flat-square)]()
 
 </div>
@@ -46,16 +46,16 @@
 
 **Category:** Predictive Maintenance (PdM) — the term Augury and Petasense use for themselves, and a budget line plants that run reliability programs already have. **Digital twin** is the feature: a live per-asset health model. TwinLab is a PdM layer that sits *ahead of* an EAM/APM system (Siemens MindSphere, IBM Maximo, GE Predix) — it does not compete with EAM, it competes with *not having predictive maintenance at all*. Architecturally it's the **APM 4.0** generation — wireless condition monitoring on a standalone Pakistani cloud, non-invasive install — vs the deep-OT-integrated APM 3.0 incumbents. Same product reaches an SME workshop *and* an NFL Faisalabad plant.
 
-Two products, one engine.
+| | TwinLab Pro |
+| :--- | :--- |
+| **Who** | Textile + FMCG plants (already run SCADA, have non-invasive coverage gaps) → SME feeder (hospitals, hospitality, anyone with a motor or generator) |
+| **Assets** | Motors, compressors, chillers/AC, boilers, gensets, conveyors, tanks — vibration, temperature, current (genset is a supported machine + feeder offering, **not** the wedge) |
+| **Alert channel** | Push notification on the TwinLab Android app (owner) + live web dashboard (ops head) |
+| **AI** | Groq LLaMA — Urdu / Roman Urdu / English |
+| **Hardware** | ESP32 + MPU6050 + DHT22 / SHT31 (non-invasive strap-on) — see [`firmware/`](./firmware) |
+| **Pilots** | HSK Bone Care (hospital, proven) · hospitality channel (Sutoon) · **NFL POC ask: PKR 25 lac / 10 assets / 3 months** |
 
-| | TwinLab Pro | TwinLab Edu |
-| :--- | :--- | :--- |
-| **Who** | Textile + FMCG plants (already run SCADA, have non-invasive coverage gaps) → SME feeder (hospitals, hospitality, anyone with a motor or generator) | Engineering students |
-| **Assets** | Motors, compressors, chillers/AC, boilers, gensets, conveyors, tanks — vibration, temperature, current (genset is a supported machine + feeder offering, **not** the wedge) | Virtual IIoT experiment canvas |
-| **Alert channel** | Push notification on the TwinLab Android app (owner) + live web dashboard (ops head) | In-app coaching |
-| **AI** | Groq LLaMA — Urdu / Roman Urdu / English | Same |
-| **Hardware** | ESP32 + DHT22 + MPU6050 (non-invasive strap-on) | ESP32-based student kits |
-| **Pilots** | HSK Bone Care (hospital, proven) · hospitality channel (Sutoon) · **NFL POC ask: PKR 25 lac / 10 assets / 3 months** | DUET · NED |
+> TwinLab Edu is parked here — it continues as its own venture, **OmniTwin**.
 
 > **Buyer vs user:** the owner is the buyer — he never opens the web dashboard.
 > He gets a push notification on the TwinLab app (where he can also glance at the
@@ -107,9 +107,9 @@ ESP32 (real hardware)          simulator.py (registry-driven)
 | Backend | **FastAPI** (Python) |
 | AI — chat | **Groq** `llama-3.3-70b-versatile` (Urdu / Roman Urdu / English) |
 | Alerts | **Firebase Cloud Messaging** push to the TwinLab Android app — bilingual (EN + Roman Urdu), rupee-anchored |
-| Frontend | **React + Vite** (recharts) — ops-head web dashboard |
-| Buyer app | Native **Kotlin + Jetpack Compose** (`android/`) — Ktor, DataStore, Compose-Canvas digital twin, FCM |
-| Deploy | Docker Compose (dev) |
+| Frontend | **React + Vite** + **three.js** — ops-head web dashboard, live 3D twin of every machine, TV floor view (`#/floor`) |
+| Buyer app | Native **Kotlin + Jetpack Compose** (`android/`) — Ktor, DataStore, 3D digital twins via SceneView (Filament), FCM |
+| Deploy | Docker Compose (dev) · public URLs via **Cloudflare Tunnel** (`api.omnitex.app`, `twinlab.omnitex.app`) |
 
 ---
 
@@ -121,8 +121,12 @@ ESP32 (real hardware)          simulator.py (registry-driven)
 | [`backend/alerts.py`](./backend/alerts.py) | Alert engine — threshold rules, fuel-theft rule, cooldown |
 | [`backend/routers/`](./backend/routers) | `devices` · `readings` · `alerts` · `chat` · `rul` · `ws` · `push` |
 | [`backend/push.py`](./backend/push.py) | FCM push sender — broadcast alerts to registered device tokens |
-| [`frontend/`](./frontend) | React dashboard — live charts, alerts panel, Groq chat FAB |
+| [`frontend/`](./frontend) | React dashboard — 3D twins, status cards, alerts panel, Groq chat FAB |
 | [`android/`](./android) | Native Kotlin + Compose app — asset dashboard, live detail, digital twin, FCM push |
+| [`firmware/twinlab_node_v1/`](./firmware/twinlab_node_v1) | ESP-IDF firmware — strap-on node (MPU6050 + DHT22), WiFi + MQTT |
+| [`firmware/twinlab_rig_v1/`](./firmware/twinlab_rig_v1) | ESP-IDF firmware — exhibition motor rig (MPU6050 + SHT31 + LM393 tach) |
+| [`serial_bridge.py`](./serial_bridge.py) | USB serial → MQTT bridge for the rig in USB mode |
+| [`docs/cloudflare-tunnel.md`](./docs/cloudflare-tunnel.md) | Run the Cloudflare Tunnel by hand or as a boot-time Windows service |
 | [`sim-control/`](./sim-control) | Simulator control mini-app — generator toggle, base-value sliders, fault injectors |
 | [`phase/`](./phase) | Phase docs — plan → build log → actually achieved |
 | [`phase/MVP_v2_PLAN.md`](./phase/MVP_v2_PLAN.md) | Authoritative v2 spec (read before expanding any phase) |
@@ -187,10 +191,25 @@ npm run dev
 
 ---
 
+## Public URLs (Cloudflare Tunnel)
+
+With the stack running, `cloudflared tunnel run` publishes it:
+
+| URL | Serves |
+| :--- | :--- |
+| https://api.omnitex.app | FastAPI backend (:8000) — the Android app's default base URL |
+| https://twinlab.omnitex.app | Dashboard via `npm run build && npm run preview` (:4173) |
+
+**530 / error 1033** means the tunnel isn't running. Full steps, including installing it
+as a Windows service that starts on boot: [`docs/cloudflare-tunnel.md`](./docs/cloudflare-tunnel.md).
+
+---
+
 ## Run the Android app (`android/`)
 
-The buyer surface. Needs the backend from step 4 running with `--host 0.0.0.0`,
-and the phone on the **same Wi-Fi** as the laptop.
+The buyer surface. By default it talks to `https://api.omnitex.app`, so it works on any
+network while the tunnel is up. The steps below are for the **LAN fallback**: the backend from
+step 4 running with `--host 0.0.0.0`, and the phone on the **same Wi-Fi** as the laptop.
 
 ```powershell
 # 1 — find the laptop's LAN IP (the Wi-Fi adapter's IPv4, e.g. 192.168.1.7)
@@ -205,7 +224,7 @@ New-NetFirewallRule -DisplayName "TwinLab 8000" -Direction Inbound `
 3. Open `D:\TwinLab_v2\android` in **Android Studio** → let it generate the Gradle
    wrapper and sync (pulls Gradle 8.9 / AGP 8.7.2 / SDK 35).
 4. Plug in the phone (USB debugging on) or start an emulator → **Run** `app`.
-5. First launch shows a **Settings** screen — enter `http://<laptop-LAN-IP>:8000`
+5. To use the LAN instead of the tunnel, open **Settings** and enter `http://<laptop-LAN-IP>:8000`
    (the IP from step 1, **not** `localhost`). Save.
 6. The asset dashboard loads the 5 seeded NFL devices with live values. Injecting
    a fault from sim-control pushes an alert to the app **and** a live FCM push
@@ -250,6 +269,12 @@ the LAN IP with `http://` and `:8000`. Test from the phone's browser:
 | H | [phase-12.md](./phase/phase-12.md) | Demo choreography — manual injector buttons + Demo Reset + screen-recording backup | ✅ |
 | 13 | [phase-13.md](./phase/phase-13.md) | Hardware node — bench-tested ESP-IDF firmware (MPU6050 + DHT22) merged as `TL-01` | ✅ |
 | 14 | [phase-14.md](./phase/phase-14.md) | Twilio → FCM push · native Kotlin + Compose Android app (dashboard · digital twin · alerts) | ✅ |
+| 15 | [phase-15.md](./phase/phase-15.md) | Device onboarding — MAC-derived device IDs · sensor picker · discover unregistered devices | ✅ |
+| 16 | [phase-16.md](./phase/phase-16.md) | Vibration alert rule · vibration-driven run-hours meter (no CT clamp needed) | ✅ |
+| 17 | [phase-17.md](./phase/phase-17.md) | Digital twin visual redesign (isometric shading, status rim, 5-blade fan) | ✅ |
+| 18 | [phase-18.md](./phase/phase-18.md) | App-wide theme refresh — shared top bar, card-based lists, glow-ring status dots | ✅ |
+| 19 | [phase-19.md](./phase/phase-19.md) | g-scale vibration in the simulator · sim-control vibration slider · twin shake retune | ⬜ |
+| 20 | [phase-20.md](./phase/phase-20.md) | Shade Card redesign — one backend health verdict (`/fleet`), live 3D twins on web + Android, TV floor view | ✅ |
 
 ---
 
@@ -257,8 +282,7 @@ the LAN IP with `http://` and `:8000`. Test from the phone's browser:
 
 | | Role |
 | :--- | :--- |
-| **Muhammad Arham Rajput** | Founder & CEO — product end to end (hardware, firmware, backend, AI alerting), architecture, delivery |
-| **Malaika** | Co-founder & Head of Finance, Compliance and Sales — financial model, unit economics, compliance, customer pipeline and conversion |
+| **Muhammad Arham Rajput** | Founder & CEO — product end to end (hardware, firmware, backend, Android app, AI alerting), architecture, customers, finance |
 
 ---
 

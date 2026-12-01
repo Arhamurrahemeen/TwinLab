@@ -37,6 +37,12 @@
 
 #include "secrets.h"
 
+/* 0 = USB mode: no WiFi/MQTT; the serial line below is the data feed and
+   serial_bridge.py on the laptop publishes it. 1 = WiFi + MQTT from the board. */
+#ifndef RIG_WIFI
+#define RIG_WIFI 0
+#endif
+
 #define PIN_SDA   21
 #define PIN_SCL   22
 #define MPU_ADDR  0x68     // AD0 low or open
@@ -343,11 +349,15 @@ void app_main(void) {
     esp_err_t e = mpu_init();
     if (e != ESP_OK) printf("MPU6050 init failed: %s\n", esp_err_to_name(e));
 
+#if RIG_WIFI
     wifi_start();
     sntp_sync();
+#endif
 
     for (;;) {
+#if RIG_WIFI
         mqtt_ensure();
+#endif
         float rms, peak, mean_g, t, rh;
         e = mpu_window(&rms, &peak, &mean_g);
         float rpm = tach_rpm();
