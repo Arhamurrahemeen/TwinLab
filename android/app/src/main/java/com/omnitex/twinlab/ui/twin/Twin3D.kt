@@ -1,6 +1,9 @@
 package com.omnitex.twinlab.ui.twin
 
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -28,6 +31,13 @@ private const val CHECK_RGB = 0xE8A317
 private const val SELECT_RGB = 0x3D7BD9
 
 private fun rgb(hex: Int) = floatArrayOf(((hex shr 16) and 0xFF) / 255f, ((hex shr 8) and 0xFF) / 255f, (hex and 0xFF) / 255f)
+
+// Allocated once: applyGlow runs every frame for every twin on screen
+private val DANGER = rgb(DANGER_RGB)
+private val CHECK = rgb(CHECK_RGB)
+private val SELECT = rgb(SELECT_RGB)
+private val NONE = rgb(0)
+private val mainHandler = Handler(Looper.getMainLooper())
 
 /**
  * Live 3D twin of one machine, loaded from assets/models/<kind>.glb
@@ -86,6 +96,17 @@ fun Twin3D(
             else if (dyed.isNotEmpty()) node.dye(engine, dyed)
         }
     }
+    // ModelLoader keeps every asset it creates until the loader dies (app lifetime), so each
+    // re-dye/grey leaked a whole glTF asset. Free the replaced one. Posted, not inline: onDispose
+    // runs before Scene swaps its child nodes, and the old entities must leave the scene first.
+    DisposableEffect(modelNode) {
+        onDispose {
+            mainHandler.post {
+                runCatching { modelNode.destroy() }
+                runCatching { modelLoader.destroyModel(modelNode.modelInstance.asset) }
+            }
+        }
+    }
     val animating = remember(modelNode) { BooleanArray(1) }
     val parts = remember(modelNode) { modelNode.partEntities() }
 
@@ -132,10 +153,10 @@ private fun ModelNode.applyGlow(engine: Engine, parts: Map<String, List<Int>>, g
     for ((part, entities) in parts) {
         val g = glow[part]
         val (c, k) = when {
-            g == Status.DANGER -> rgb(DANGER_RGB) to pulse
-            g == Status.CHECK -> rgb(CHECK_RGB) to pulse * 0.6f
-            selected == part -> rgb(SELECT_RGB) to 0.35f
-            else -> rgb(0) to 0f
+            g == Status.DANGER -> DANGER to pulse
+            g == Status.CHECK -> CHECK to pulse * 0.6f
+            selected == part -> SELECT to 0.35f
+            else -> NONE to 0f
         }
         forEachMaterial(engine, entities) { mi ->
             runCatching { mi.setParameter("emissiveFactor", c[0] * k, c[1] * k, c[2] * k) }

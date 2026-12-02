@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 
 import health
 from config import settings
-from db.influx import get_query_api
+from db.influx import get_query_api, run_blocking
 from db.mongo import get_db
 from routers.rul import _estimate_rul
 
@@ -28,7 +28,7 @@ async def _cached_history(device_id: str, sensor: str, minutes: int) -> list[tup
     hit = _history_cache.get(key)
     if hit and time.time() - hit[0] < HISTORY_TTL_S:
         return hit[1]
-    pts = await asyncio.to_thread(_history, device_id, sensor, minutes)
+    pts = await run_blocking(_history, device_id, sensor, minutes)
     _history_cache[key] = (time.time(), pts)
     return pts
 

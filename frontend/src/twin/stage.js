@@ -8,7 +8,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 const GLOW = { danger: 0xc8281e, check: 0xe8a317 }
 const SELECT = 0x3d7bd9
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)')   // one live query, not one per view per frame
+const reduceMotion = () => motionQuery.matches
 
 let renderer, envTex, canvas
 const views = new Set()

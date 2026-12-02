@@ -4,15 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.omnitex.twinlab.data.Device
 import com.omnitex.twinlab.data.TwinLabApi
+import com.omnitex.twinlab.data.pollWhileObserved
 import com.omnitex.twinlab.domain.Status
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** Polls GET /fleet: every machine with the backend's verdict, worst first. */
+/** Polls GET /fleet while the list is on screen: every machine with the backend's verdict, worst first. */
 class AssetListViewModel(
     private val apiFlow: StateFlow<TwinLabApi?>,
 ) : ViewModel() {
@@ -29,12 +28,7 @@ class AssetListViewModel(
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            while (isActive) {
-                load()
-                delay(3_000)
-            }
-        }
+        viewModelScope.pollWhileObserved(_state, 3_000) { load() }
     }
 
     fun refresh() {

@@ -3,6 +3,7 @@ package com.omnitex.twinlab.data
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -22,6 +23,13 @@ class TwinLabApi(private val baseUrl: String) {
     private val client = HttpClient(OkHttp) {
         install(ContentNegotiation) {
             json(Json { ignoreUnknownKeys = true; isLenient = true })
+        }
+        // A dead tunnel or a phone on one bar must fail fast into the "stale" state, not hang
+        // a poll for OkHttp's defaults while the screen shows old data as if it were live.
+        install(HttpTimeout) {
+            connectTimeoutMillis = 5_000
+            requestTimeoutMillis = 8_000
+            socketTimeoutMillis = 8_000
         }
     }
 

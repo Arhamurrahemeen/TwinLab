@@ -13,7 +13,7 @@ import TrendChart from '../components/TrendChart'
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 
 export default function MachineDetail({ id }) {
-  const { data: polled, error, reload } = usePoll(() => getHealth(id), 3000, [id])
+  const { data: polled, error, reload } = usePoll((s) => getHealth(id, s), 3000, [id])
   const { messages, connected } = useDeviceSocket(id)
 
   // Values come live off the socket; status/headline stay on the 3 s backend verdict.
@@ -150,7 +150,7 @@ export default function MachineDetail({ id }) {
 }
 
 function SensorHistory({ deviceId, sensor, live }) {
-  const { data } = usePoll(() => getReadings(deviceId, sensor.sensor, 300, 1), 10000, [deviceId, sensor.sensor])
+  const { data } = usePoll((s) => getReadings(deviceId, sensor.sensor, 300, 1, s), 10000, [deviceId, sensor.sensor])
   const points = useMemo(() => {
     const hist = (data ?? []).map((p) => ({ t: new Date(p.ts).getTime(), v: p.value }))
     const last = hist.at(-1)?.t ?? 0

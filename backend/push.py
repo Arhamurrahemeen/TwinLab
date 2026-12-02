@@ -5,6 +5,7 @@ The caller passes the token list in — this module never opens a Mongo client.
 """
 
 import logging
+import threading
 
 from config import settings
 
@@ -12,11 +13,19 @@ log = logging.getLogger("twinlab.push")
 
 _fb_app = None          # firebase_admin App, initialised lazily
 _init_failed = False
+_init_lock = threading.Lock()   # two alerts at once raced initialize_app; the loser dropped its push
 
 
 def _ensure_app():
-    global _fb_app, _init_failed
     if _fb_app is not None or _init_failed:
+        return _fb_app
+    with _init_lock:
+        return _init_app()
+
+
+def _init_app():
+    global _fb_app, _init_failed
+    if _fb_app is not None or _init_failed:   # another thread got here first
         return _fb_app
     if not settings.fcm_credentials_file:
         _init_failed = True

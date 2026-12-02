@@ -55,7 +55,7 @@ function Tile({ d, big }) {
 
 export default function Fleet() {
   const { data: fleet, error, reload } = usePoll(getFleet, 3000)
-  const { data: feed } = usePoll(() => getFeed(12), 5000)
+  const { data: feed } = usePoll((s) => getFeed(12, s), 5000)
   const { data: unregistered } = usePoll(discoverDevices, 15000)
   const [plant, setPlant] = useState(null)
   const [adding, setAdding] = useState(false)

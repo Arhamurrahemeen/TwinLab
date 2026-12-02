@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 from datetime import datetime, timezone
@@ -6,7 +7,7 @@ import numpy as np
 from fastapi import APIRouter, HTTPException
 
 from config import settings
-from db.influx import get_query_api
+from db.influx import get_query_api, run_blocking
 from db.mongo import get_db
 
 log = logging.getLogger("twinlab.rul")
@@ -93,7 +94,7 @@ from(bucket: "{settings.influx_bucket}")
   |> tail(n: 50)
 """
     try:
-        tables = get_query_api().query(flux, org=settings.influx_org)
+        tables = await run_blocking(get_query_api().query, flux, org=settings.influx_org)  # sync client: keep it off the event loop
     except Exception as e:
         log.error(f"[InfluxDB] RUL query failed: {e}")
         raise HTTPException(500, "InfluxDB query failed")

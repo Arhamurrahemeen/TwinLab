@@ -1,22 +1,22 @@
 const BASE = '/api'
 
-async function _get(path) {
-  const res = await fetch(`${BASE}${path}`)
+async function _get(path, signal) {
+  const res = await fetch(`${BASE}${path}`, { signal })
   if (!res.ok) throw new Error(`GET ${path} → ${res.status}`)
   return res.json()
 }
 
-export const getDevices = () => _get('/devices')
+export const getDevices = (signal) => _get('/devices', signal)
 
-export const discoverDevices = () => _get('/devices/discover')
+export const discoverDevices = (signal) => _get('/devices/discover', signal)
 
 export async function deleteDevice(deviceId) {
   const res = await fetch(`${BASE}/devices/${deviceId}`, { method: 'DELETE' })
   if (!res.ok) throw new Error(`DELETE /devices/${deviceId} → ${res.status}`)
 }
 
-export const getReadings = (deviceId, sensor, limit = 50, rangeHours = 24) =>
-  _get(`/devices/${deviceId}/readings?sensor=${sensor}&limit=${limit}&range_hours=${rangeHours}`)
+export const getReadings = (deviceId, sensor, limit = 50, rangeHours = 24, signal) =>
+  _get(`/devices/${encodeURIComponent(deviceId)}/readings?sensor=${encodeURIComponent(sensor)}&limit=${limit}&range_hours=${rangeHours}`, signal)
 
 export const getAlerts = (deviceId, limit = 50) =>
   _get(`/devices/${deviceId}/alerts?limit=${limit}`)
@@ -33,8 +33,8 @@ export async function postChat(deviceId, message) {
   return res.json()
 }
 
-export const getFleet = () => _get('/fleet')
+export const getFleet = (signal) => _get('/fleet', signal)
 
-export const getHealth = (deviceId) => _get(`/devices/${deviceId}/health`)
+export const getHealth = (deviceId, signal) => _get(`/devices/${encodeURIComponent(deviceId)}/health`, signal)
 
-export const getFeed = (limit = 12) => _get(`/alerts?limit=${limit}`)
+export const getFeed = (limit = 12, signal) => _get(`/alerts?limit=${limit}`, signal)

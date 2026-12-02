@@ -84,6 +84,7 @@ def verdict(device: dict, readings: dict, now_ms: int | None = None, trend_input
     trend_input: optional {"sensor", "delta", "minutes", "hours_to_limit"} from history (fleet router).
     """
     now_ms = now_ms or int(time.time() * 1000)
+    readings = dict(readings)   # snapshot: the MQTT thread can add a sensor mid-iteration ("dict changed size")
     thresholds = device.get("thresholds") or {}
     last_rx = max((r.get("rx") or r.get("ts") or 0 for r in readings.values()), default=0)
     stale = not readings or (now_ms - last_rx) > STALE_S * 1000

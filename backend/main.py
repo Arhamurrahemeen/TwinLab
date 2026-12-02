@@ -14,8 +14,8 @@ import alerts as alert_engine
 import health
 import push
 from config import settings
-from db.influx import close_influx
-from db.mongo import close_mongo, connect_mongo, get_db
+from db.influx import close_influx, ping_influx
+from db.mongo import close_mongo, connect_mongo, get_db, ping as ping_mongo
 from routers import devices, readings, ws, chat, rul, sim as sim_router
 from routers import alerts as alerts_router
 from routers import fleet as fleet_router
@@ -29,6 +29,7 @@ logging.basicConfig(
 log = logging.getLogger("twinlab")
 
 _loop: asyncio.AbstractEventLoop = None
+_mqtt_connected = threading.Event()
 
 # Last-known reading per device+sensor lives in health.py (it owns the verdict built from it)
 _last_known = health.last_known
@@ -123,16 +124,34 @@ async def _persist_alert(alert: dict) -> None:
 def _start_mqtt():
     def on_connect(client, userdata, flags, rc):
         if rc == 0:
+            _mqtt_connected.set()
             log.info("[MQTT] Connected, subscribing to twinlab/#")
             client.subscribe("twinlab/#")
         else:
             log.error(f"[MQTT] Connect failed rc={rc}")
 
+    def on_disconnect(client, userdata, rc):
+        _mqtt_connected.clear()
+        if rc != 0:
+            log.warning(f"[MQTT] Connection lost rc={rc}, reconnecting")
+
     client = mqtt.Client()
     client.on_connect = on_connect
+    client.on_disconnect = on_disconnect
     client.on_message = _on_mqtt_message
-    client.connect(settings.mqtt_host, settings.mqtt_port, keepalive=60)
-    client.loop_forever()
+    client.reconnect_delay_set(min_delay=1, max_delay=30)
+    # A broker that isn't up yet used to kill this thread: no live data until the backend restarted.
+    # loop_forever() handles later drops itself; only the first connect needs a retry loop.
+    delay = 1
+    while True:
+        try:
+            client.connect(settings.mqtt_host, settings.mqtt_port, keepalive=60)
+            break
+        except Exception as e:
+            log.error(f"[MQTT] Broker unreachable ({e}), retrying in {delay}s")
+            time.sleep(delay)
+            delay = min(delay * 2, 30)
+    client.loop_forever(retry_first_connection=True)
 
 
 @asynccontextmanager
@@ -167,7 +186,7 @@ async def discover_devices():
     before devices.router's GET /devices/{device_id} (same path shape)."""
     db = get_db()
     registered = {d["device_id"] async for d in db.devices.find({}, {"device_id": 1})}
-    return sorted(set(_last_known) - registered)
+    return sorted(set(list(_last_known)) - registered)   # list() snapshot: the MQTT thread adds keys
 
 
 app.include_router(fleet_router.router,  tags=["fleet"])   # before devices: /devices/{id}/health
@@ -183,12 +202,26 @@ app.include_router(push_router.router,   prefix="/push",    tags=["push"])
 
 @app.get("/health", tags=["system"])
 async def health_check():
+    """Liveness only: cheap, no dependencies (Android Settings uses it to test a URL)."""
     return {"status": "ok"}
+
+
+@app.get("/ready", tags=["system"])
+async def ready():
+    """Readiness: each dependency's state. 503 if any is down."""
+    mongo, influx = await asyncio.gather(ping_mongo(), asyncio.to_thread(ping_influx))
+    deps = {"mongo": mongo, "influx": influx, "mqtt": _mqtt_connected.is_set()}
+    body = {"status": "ok" if all(deps.values()) else "degraded", **deps,
+            "ws_clients": manager.count(), "devices_seen": len(_last_known)}
+    if not all(deps.values()):
+        from fastapi.responses import JSONResponse
+        return JSONResponse(body, status_code=503)
+    return body
 
 
 @app.get("/devices/{device_id}/last-known", tags=["system"])
 async def last_known(device_id: str):
-    return _last_known.get(device_id, {})
+    return dict(_last_known.get(device_id, {}))
 
 
 @app.get("/alerts", tags=["alerts"])

@@ -6,12 +6,11 @@ import com.omnitex.twinlab.data.Alert
 import com.omnitex.twinlab.data.Device
 import com.omnitex.twinlab.data.HistoryPoint
 import com.omnitex.twinlab.data.TwinLabApi
-import kotlinx.coroutines.delay
+import com.omnitex.twinlab.data.pollWhileObserved
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -37,19 +36,9 @@ class AssetDetailViewModel(
     val state: StateFlow<DetailUiState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            while (isActive) {
-                loadHealth()
-                delay(3_000)
-            }
-        }
-        viewModelScope.launch {
-            while (isActive) {
-                loadHistory()
-                loadAlerts()
-                delay(10_000)
-            }
-        }
+        // only while the screen is visible; a backgrounded app stops polling
+        viewModelScope.pollWhileObserved(_state, 3_000) { loadHealth() }
+        viewModelScope.pollWhileObserved(_state, 10_000) { loadHistory(); loadAlerts() }
     }
 
     fun select(sensor: String) {

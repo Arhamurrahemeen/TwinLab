@@ -21,7 +21,7 @@ export default function TrendChart({ points, min, max, unit, status, sinceMs }) 
 
   // onset = the backend's breach start (same clock as the headline and trend box); fall back to the series
   let onsetT = null
-  if (sinceMs && (status === 'danger' || status === 'check')) onsetT = Math.max(sinceMs, t0)
+  if (sinceMs && (status === 'danger' || status === 'check')) onsetT = Math.min(Math.max(sinceMs, t0), t1)   // onset can be newer than the last plotted point
   else if (out(vals.at(-1))) {
     let i = points.length - 1
     while (i > 0 && out(vals[i - 1])) i--

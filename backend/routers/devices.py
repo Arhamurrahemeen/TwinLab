@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException
+from pymongo.errors import DuplicateKeyError
 
 import alerts as alert_engine
 from db.mongo import get_db
@@ -17,7 +18,10 @@ async def create_device(body: DeviceCreate):
         raise HTTPException(400, f"Device '{body.device_id}' already exists")
     now = datetime.now(timezone.utc)
     doc = {**body.model_dump(), "created_at": now, "updated_at": now}
-    await db.devices.insert_one(doc)
+    try:
+        await db.devices.insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(400, f"Device '{body.device_id}' already exists")
     doc.pop("_id", None)
     return doc
 
