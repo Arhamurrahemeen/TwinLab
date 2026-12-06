@@ -43,4 +43,5 @@ git-commands.md
 # Demo pipeline: renders, recordings, deps (regenerate with demo/record.mjs + remotion render)
 demo/out/
 demo/logs/
+brag-output/work/
 node_modules/
