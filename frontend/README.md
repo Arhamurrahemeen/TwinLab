@@ -1,16 +1,46 @@
-# React + Vite
+# TwinLab web dashboard (`frontend/`)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The ops-head surface: a live 3D twin of every machine, one status verdict per machine
+(DANGER / CHECK / OK / NO SIGNAL, worst first), a "Needs attention" feed, machine detail with trend
+charts, a TV floor view and the Groq chat panel. React 19 + Vite + three.js.
+The owner's surface is the Android app (`../android`).
 
-Currently, two official plugins are available:
+```powershell
+npm ci               # first time (node_modules is gitignored)
+npm run dev          # http://localhost:5173
+npm run build        # -> dist/
+npm run preview      # serves dist/ on 127.0.0.1:4173 (what the Cloudflare Tunnel publishes)
+npm run lint         # oxlint
+npm run models       # only after editing src/twin/models.js: rewrites the .glb files for web + Android
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The backend must be running on `:8000`. `vite.config.js` proxies `/api` (prefix stripped) and `/ws`
+to it, so the dashboard never hard-codes a backend URL, in dev or behind the tunnel.
 
-## React Compiler
+## Routes (hash router, no dependency)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Route | Screen |
+| :--- | :--- |
+| `#/` | Fleet: status ribbon, machine tiles, plant tabs, Needs-attention feed, Add machine |
+| `#/machine/<device_id>` | Machine detail: twin, per-sensor trend charts, edit and delete |
+| `#/floor` | TV floor view |
 
-## Expanding the Oxlint configuration
+## Source map
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+| Path | |
+| :--- | :--- |
+| `src/screens/` | `Fleet`, `MachineDetail`, `FloorView` |
+| `src/components/` | `TopBar`, `TrendChart`, `RegisterDevice`, `EditDevice`, `ChatPanel`, `Modal` |
+| `src/twin/` | three.js twins: `models.js` (procedural machines), `stage.js` (one scissored WebGL canvas for all twins), `Twin.jsx` |
+| `src/hooks/` | `usePoll` (no overlap, timeout, pauses while the tab is hidden), `useDeviceSocket` (backoff + jitter) |
+| `src/status.jsx` | The one status chip: word + icon + pattern + colour, never colour alone |
+| `src/api.js` | REST client |
+
+Design system: [`../DESIGN.md`](../DESIGN.md). Product truth: [`../PRODUCT.md`](../PRODUCT.md).
+
+## Public URL
+
+`https://twinlab.omnitex.app` serves `npm run build && npm run preview` through the Cloudflare Tunnel
+(see [`../docs/cloudflare-tunnel.md`](../docs/cloudflare-tunnel.md)). The preview serves a static build:
+rebuild after every change. Vite rejects unknown hostnames, so a new one must be added to
+`server.allowedHosts` in `vite.config.js`.

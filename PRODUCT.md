@@ -42,8 +42,10 @@ APM 4.0: wireless, non-invasive condition monitoring with a standalone cloud. No
 ## Brand Commitments
 
 - Name: **TwinLab** (one word, capital T and L; never "TwinLab AI"). Built by OmniteX.
-- Logo and wordmark assets in `assets/` (`TwinLab_Transparent.png`, `TwinLab_Wordmark_Transparent.png`); brand guidelines in `assets/OmniteX_Brand_Guidelines_v1.docx`.
-- Brand colours sampled from the logo: navy `#1B395B`, teal `#2B768B`.
+- Logos in `assets/brand/`: the TwinLab 2026-12 (Geist) set in `assets/brand/twinlab/` (`svg/`, `png/`: mark, horizontal, lockup "by OmniteX", stacked, one-colour, app icon, each in light and dark) and the OmniteX set in `assets/brand/omnitex/`. Use these; the earlier logo files were removed.
+- Brand colours and type come from `assets/brand/twinlab/twinlab-tokens.json`: Twin `#12324F`, Lab `#0F8C8C` (dark theme `#F6F7F5` / `#3FBDB6`), Geist type. The "te" in "OmniteX" is amber `#C98500` and is a logo colour only, never a UI or warning colour.
+- `assets/OmniteX_Brand_Guidelines_v1.docx` is the earlier (v1) guideline document and predates the 2026-12 logo; where they disagree, the tokens file wins.
+- The shipped apps still draw the wordmark in the legacy navy `#1B395B` / teal `#2B768B` (`Color.kt`, web `.wm`) until they adopt the 2026-12 tokens; that migration is not done.
 - Simulated devices carry a SIMULATED badge; never present simulated data as real hardware.
 
 ## Evidence on Hand

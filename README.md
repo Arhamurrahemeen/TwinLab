@@ -1,6 +1,11 @@
 <div align="center">
 
-![TwinLab](./assets/banner.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/twinlab/svg/twinlab-lockup-dark.svg">
+  <img src="./assets/brand/twinlab/svg/twinlab-lockup-light.svg" alt="TwinLab by OmniteX" width="420">
+</picture>
+
+<br/>
 
 **Pakistan's predictive-maintenance platform — digital-twin asset health, non-invasive sensors, push alerts on TwinLab's own app, priced in PKR**
 
@@ -14,7 +19,7 @@
 [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white&style=flat-square)](https://docker.com)
 [![Groq](https://img.shields.io/badge/Groq-F55036?logo=groq&logoColor=white&style=flat-square)](https://groq.com)
 
-[![MVP v2](https://img.shields.io/badge/MVP%20v2-Phase%2020%20%C2%B7%20Shade%20Card-539091?style=flat-square)]()
+[![MVP v2](https://img.shields.io/badge/MVP%20v2-Phase%2023%20%C2%B7%20Shade%20Card-0F8C8C?style=flat-square)]()
 [![Status](https://img.shields.io/badge/Status-Active%20Build-orange?style=flat-square)]()
 
 </div>
@@ -37,12 +42,6 @@
 ---
 
 ## What TwinLab is
-
-<div align="center">
-
-![TwinLab Pro · TwinLab Edu](./assets/TwinLab_Wordmark_Varient.png)
-
-</div>
 
 **Category:** Predictive Maintenance (PdM) — the term Augury and Petasense use for themselves, and a budget line plants that run reliability programs already have. **Digital twin** is the feature: a live per-asset health model. TwinLab is a PdM layer that sits *ahead of* an EAM/APM system (Siemens MindSphere, IBM Maximo, GE Predix) — it does not compete with EAM, it competes with *not having predictive maintenance at all*. Architecturally it's the **APM 4.0** generation — wireless condition monitoring on a standalone Pakistani cloud, non-invasive install — vs the deep-OT-integrated APM 3.0 incumbents. Same product reaches an SME workshop *and* an NFL Faisalabad plant.
 
@@ -88,8 +87,8 @@ ESP32 (real hardware)          simulator.py (registry-driven)
                                 │                   (dashboard · detail · 3D twin)
                          WebSocket push
                                 │
-                        React Dashboard
-                   live charts · alerts panel · Groq chat
+                        React dashboard
+        live 3D twins · status verdicts · alerts feed · Groq chat
 ```
 
 ---
@@ -133,15 +132,32 @@ ESP32 (real hardware)          simulator.py (registry-driven)
 | [`phase/limitations.md`](./phase/limitations.md) | Known limitations log |
 | [`ingestion.py`](./ingestion.py) | MQTT subscriber → InfluxDB writer (flat script, no changes) |
 | [`simulator.py`](./simulator.py) | Registry-driven simulator — reads active devices from Mongo |
+| [`seed_nfl.py`](./seed_nfl.py) | Idempotent seed — registers the 5 NFL demo machines + their simulator controls |
 | [`docker-compose.yml`](./docker-compose.yml) | Mosquitto + InfluxDB + MongoDB |
+| [`assets/brand/`](./assets/brand) | Brand kit — TwinLab logos + design tokens (2026-12), OmniteX logos |
+| [`PRODUCT.md`](./PRODUCT.md) · [`DESIGN.md`](./DESIGN.md) | Product truth (who it is for, tone) and the visual design system |
 
 ---
 
 ## Get started
 
-**Prerequisites:** Docker Desktop running, `.venv` created with `pip install -r requirements.txt`.
+**Prerequisites:** Docker Desktop running, Python 3.12, Node 22+.
 
-Run each command in a **separate terminal** from the repo root (`D:\TwinLab_v2`):
+**First time on a machine** (a fresh clone has none of this — `.venv` and `node_modules` are gitignored):
+
+```powershell
+python -m venv .venv                                   # use a full path to a 3.12 python if `python` is something else
+.venv\Scripts\python -m pip install -r requirements.txt
+cd frontend;    npm ci; cd ..
+cd sim-control; npm ci; cd ..
+docker compose up -d
+.venv\Scripts\python seed_nfl.py                       # registers the 5 NFL demo machines (safe to re-run)
+```
+
+> **Python gotcha:** if `python` on your PATH is the ESP-IDF toolchain's Python, the venv is built on it.
+> Create the venv with an explicit 3.12 interpreter, and build firmware from a separate shell.
+
+Run each command in a **separate terminal** from the repo root (`D:\TwinLab`):
 
 ```powershell
 # 1 — Docker services (Mosquitto + InfluxDB + MongoDB)
@@ -150,7 +166,7 @@ docker compose up -d
 # 2 — MQTT → InfluxDB ingestion
 .venv\Scripts\python ingestion.py
 
-# 3 — Simulator (reads device registry — 5 NFL devices are seeded by default)
+# 3 — Simulator (publishes for every active device in the registry — run seed_nfl.py once first)
 .venv\Scripts\python simulator.py
 
 # 4 — FastAPI backend  (--host 0.0.0.0 so the Android app on the LAN can reach it)
@@ -184,10 +200,12 @@ npm run dev
 | MongoDB | localhost:27017 | admin / twinlab123 |
 | MQTT broker | localhost:1883 | anonymous |
 
-> **First run:** the simulator publishes nothing until you register a device.
-> Open the dashboard → click **+** → set Source = **Simulator**, add sensors
-> (e.g. `fuel_level, load_current, temperature`), set thresholds → Register.
-> The simulator picks it up within 30 s and starts publishing.
+> **Empty dashboard?** The registry lives in MongoDB (a Docker volume), not in the repo, so a new
+> Docker install starts empty: run `seed_nfl.py` (above), or open the dashboard → **+ Add machine** →
+> Source = **Simulator**, pick sensors, set thresholds → Register. The simulator picks it up within 30 s.
+>
+> **Every machine grey (NO SIGNAL)?** A machine goes grey after 60 s without a reading. The backend keeps
+> its last readings in memory, so restarting the backend or the simulator greys everything for up to a minute.
 
 ---
 
@@ -201,7 +219,8 @@ With the stack running, `cloudflared tunnel run` publishes it:
 | https://twinlab.omnitex.app | Dashboard via `npm run build && npm run preview` (:4173) |
 
 **530 / error 1033** means the tunnel isn't running. Full steps, including installing it
-as a Windows service that starts on boot: [`docs/cloudflare-tunnel.md`](./docs/cloudflare-tunnel.md).
+as a Windows service that starts on boot, and how to rebuild the tunnel's credentials on a new
+machine: [`docs/cloudflare-tunnel.md`](./docs/cloudflare-tunnel.md).
 
 ---
 
@@ -221,7 +240,7 @@ New-NetFirewallRule -DisplayName "TwinLab 8000" -Direction Inbound `
   -LocalPort 8000 -Protocol TCP -Action Allow -Profile Private
 ```
 
-3. Open `D:\TwinLab_v2\android` in **Android Studio** → let it generate the Gradle
+3. Open the repo's `android/` folder (`D:\TwinLab\android`) in **Android Studio** → let it generate the Gradle
    wrapper and sync (pulls Gradle 8.9 / AGP 8.7.2 / SDK 35).
 4. Plug in the phone (USB debugging on) or start an emulator → **Run** `app`.
 5. To use the LAN instead of the tunnel, open **Settings** and enter `http://<laptop-LAN-IP>:8000`
@@ -261,7 +280,7 @@ the LAN IP with `http://` and `:8000`. Test from the phone's browser:
 | :---: | :--- | :--- | :---: |
 | A | [phase-5.md](./phase/phase-5.md) | Registry-driven simulator · device schema (`source`, `thresholds`, `status`) | ✅ |
 | B | [phase-6.md](./phase/phase-6.md) | Threshold alert engine · fuel-theft rule · `alerts` collection | ✅ |
-| C | [phase-7.md](./phase/phase-7.md) | Twilio WhatsApp — bilingual, rupee-anchored | ✅ |
+| C | [phase-7.md](./phase/phase-7.md) | Twilio WhatsApp — bilingual, rupee-anchored (retired in Phase 14) | ✅ |
 | D | [phase-8.md](./phase/phase-8.md) | Simulator control mini-app (`sim-control/`) | ✅ |
 | E | [phase-9.md](./phase/phase-9.md) | Real ESP32 hardware buffer · brand string cleanup | ⏸ Superseded by Phase 13 |
 | F | [phase-10.md](./phase/phase-10.md) | NFL reframe — seed 5 NFL devices · brand kill · SIMULATED badge | ✅ |
@@ -275,6 +294,10 @@ the LAN IP with `http://` and `:8000`. Test from the phone's browser:
 | 18 | [phase-18.md](./phase/phase-18.md) | App-wide theme refresh — shared top bar, card-based lists, glow-ring status dots | ✅ |
 | 19 | [phase-19.md](./phase/phase-19.md) | g-scale vibration in the simulator · sim-control vibration slider · twin shake retune | ⬜ |
 | 20 | [phase-20.md](./phase/phase-20.md) | Shade Card redesign — one backend health verdict (`/fleet`), live 3D twins on web + Android, TV floor view | ✅ |
+| 21 | [phase-21.md](./phase/phase-21.md) | Critique/audit hardening — Android crash fix, friendly errors + Retry, Alerts screen, web dialogs/landmarks | ✅ |
+| 22 | [phase-22.md](./phase/phase-22.md) | Reliability & performance — non-blocking Influx/Groq, services survive a broker restart, polling pauses when hidden | ⬜ code done · on-device check pending |
+| 23 | [phase-23.md](./phase/phase-23.md) | Dashboard audit fixes — no false "all clear", readable machine names, 44 px phone targets, cold-storage status flapping | ✅ |
+| 24 | [phase-24.md](./phase/phase-24.md) | Docs refresh + new TwinLab / OmniteX logos (`assets/brand/`) | ✅ |
 
 ---
 
@@ -294,7 +317,10 @@ the LAN IP with `http://` and `:8000`. Test from the phone's browser:
 
 <br/>
 
-![OmniteX](./assets/OmniteX_Wordmark_black.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/omnitex/svg/OmniteX_Wordmark_Transparent_Dark.svg">
+  <img src="./assets/brand/omnitex/svg/OmniteX_Wordmark_Transparent.svg" alt="OmniteX" height="36">
+</picture>
 
 <sub>Living document — updated at the end of every phase.</sub>
 

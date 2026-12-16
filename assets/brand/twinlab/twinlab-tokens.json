@@ -1,0 +1,100 @@
+{
+  "name": "TwinLab",
+  "version": 1,
+  "color": {
+    "themes": [{"id": "light", "name": "Light"}, {"id": "dark", "name": "Dark"}],
+    "tokens": [
+      {"name": "surface-paper", "value": {"light": "#F6F7F5", "dark": "#0A1521"}, "usage": "Page background in the app, web and print. Never pure white as a page ground."},
+      {"name": "surface-side", "value": {"light": "#EDF0EE", "dark": "#0D1A28"}, "usage": "Sidebar and secondary bands that sit beside the page."},
+      {"name": "surface-raised", "value": {"light": "#FFFFFF", "dark": "#18304A"}, "usage": "The selected segment of a time-range control, menus, the few things that lift off the page."},
+      {"name": "surface-sunk", "value": {"light": "#ECEFED", "dark": "#0D1B2A"}, "usage": "Track behind a segmented control; inset wells."},
+      {"name": "line", "value": {"light": "#E1E6E4", "dark": "#1B2E42"}, "usage": "Hairline rules between sections and table rows. Layout is rules and space, not cards."},
+      {"name": "line-strong", "value": {"light": "#C6CFCC", "dark": "#2C445E"}, "usage": "Table header rule, chart axis, secondary button border, dashed 'Sample data' chip."},
+      {"name": "text-ink", "value": {"light": "#0E1B2C", "dark": "#E8EEF0"}, "usage": "Body text and headings. 16.1:1 on surface-paper (light), 15.7:1 (dark)."},
+      {"name": "text-muted", "value": {"light": "#4F5E6C", "dark": "#9AABB9"}, "usage": "Labels, captions, healthy-state text, axis ticks. 6.2:1 on paper (light), 7.8:1 (dark); 5.8:1 on surface-side."},
+      {"name": "brand-twin", "value": {"light": "#12324F", "dark": "#F6F7F5"}, "usage": "'Twin' in the wordmark and the left tile of the mark. Logo only."},
+      {"name": "brand-lab", "value": {"light": "#0F8C8C", "dark": "#3FBDB6"}, "usage": "'Lab' in the wordmark and the right tile of the mark. Same value as health-good: teal means healthy and running."},
+      {"name": "brand-teal-text", "value": {"light": "#0B6F70", "dark": "#7FDAD3"}, "usage": "Teal as TEXT: links, focus ring. Use this, never brand-lab, for small teal text (brand-lab is 3.8:1 on paper)."},
+      {"name": "brand-teal-tint", "value": {"light": "#DCEDEB", "dark": "#15323D"}, "usage": "Background of the active nav item."},
+      {"name": "brand-on-tint", "value": {"light": "#0B4F55", "dark": "#7FDAD3"}, "usage": "Text on brand-teal-tint. 7.7:1 (light), 8.3:1 (dark)."},
+      {"name": "omnitex-te", "value": {"light": "#C98500", "dark": "#F3A000"}, "usage": "Only the 'te' in 'by OmniteX'. The OmniteX logotype colour; never a UI colour, never a warning."},
+      {"name": "action-primary", "value": {"light": "#12324F", "dark": "#3FBDB6"}, "usage": "Primary button fill. One per view."},
+      {"name": "action-on-primary", "value": {"light": "#F6F7F5", "dark": "#0A1521"}, "usage": "Text on action-primary. 12.3:1 (light), 8.0:1 (dark)."},
+      {"name": "action-hover", "value": {"light": "rgba(18, 50, 79, 0.06)", "dark": "rgba(232, 238, 240, 0.06)"}, "usage": "Hover wash on nav items, ghost buttons, table rows."},
+      {"name": "action-focus", "value": {"light": "{brand-teal-text}", "dark": "{brand-teal-text}"}, "usage": "2px focus outline, 2px offset, on every focusable element."},
+      {"name": "action-selection", "value": {"light": "rgba(15, 140, 140, 0.20)", "dark": "rgba(63, 189, 182, 0.30)"}, "usage": "Text selection background."},
+      {"name": "health-good", "value": {"light": "#0F8C8C", "dark": "#3FBDB6"}, "usage": "Healthy (ISO zones A–B), Live, node online. Shown as a small dot beside muted text, never as a filled pill."},
+      {"name": "health-watch", "value": {"light": "#C2410C", "dark": "#F08A4B"}, "usage": "Watch (zone C) dot and bar segment."},
+      {"name": "health-watch-tint", "value": {"light": "#FCEDE3", "dark": "#3A2214"}, "usage": "Watch pill background."},
+      {"name": "health-watch-text", "value": {"light": "#9A3412", "dark": "#F6A877"}, "usage": "Watch pill text and Watch readings. 6.4:1 on its tint (light), 7.6:1 (dark)."},
+      {"name": "health-watch-band", "value": {"light": "rgba(194, 65, 12, 0.06)", "dark": "rgba(240, 138, 75, 0.08)"}, "usage": "Zone C band behind a vibration chart."},
+      {"name": "health-act", "value": {"light": "#B42318", "dark": "#F26B6B"}, "usage": "Act (zone D) dot, bar segment, alert count badge, the highlighted part on a twin."},
+      {"name": "health-act-tint", "value": {"light": "#FBE7E5", "dark": "#3D1A1D"}, "usage": "Act pill background."},
+      {"name": "health-act-text", "value": {"light": "#9B1C14", "dark": "#F7A0A0"}, "usage": "Act pill text and Act readings. 6.9:1 on its tint (light), 7.7:1 (dark)."},
+      {"name": "health-on-act", "value": {"light": "#FFFFFF", "dark": "#0A1521"}, "usage": "Text on a solid health-act fill (the alert count badge). 6.6:1 (light), 6.2:1 (dark)."},
+      {"name": "health-act-band", "value": {"light": "rgba(180, 35, 24, 0.07)", "dark": "rgba(242, 107, 107, 0.10)"}, "usage": "Zone D band behind a vibration chart."},
+      {"name": "chart-series", "value": {"light": "#12324F", "dark": "#7FDAD3"}, "usage": "The measured line on a chart. No area fill under it."}
+    ]
+  },
+  "type": {
+    "fonts": [
+      {"family": "Geist", "file": "fonts/Geist-Regular.woff2", "weight": "400", "style": "normal"},
+      {"family": "Geist", "file": "fonts/Geist-Medium.woff2", "weight": "500", "style": "normal"},
+      {"family": "Geist", "file": "fonts/Geist-SemiBold.woff2", "weight": "600", "style": "normal"},
+      {"family": "Geist Mono", "file": "fonts/GeistMono-Medium.woff2", "weight": "500", "style": "normal"}
+    ],
+    "families": {
+      "sans": "Geist, system-ui, sans-serif",
+      "mono": "\"Geist Mono\", ui-monospace, monospace"
+    },
+    "groups": [
+      {"name": "Display", "family": "sans", "styles": [
+        {"name": "display", "fontSize": "40px", "lineHeight": "44px", "fontWeight": 600, "letterSpacing": "-0.04em", "sample": "12 assets monitored", "usage": "One headline number per screen: the fleet count, a pitch-slide figure."},
+        {"name": "title", "fontSize": "28px", "lineHeight": "32px", "fontWeight": 600, "letterSpacing": "-0.03em", "sample": "Overview", "usage": "Page title (h1)."},
+        {"name": "heading", "fontSize": "18px", "lineHeight": "24px", "fontWeight": 600, "letterSpacing": "-0.02em", "sample": "Pump P-03 · vibration RMS", "usage": "Section headings (h2) and large readings."},
+        {"name": "wordmark", "fontSize": "21px", "lineHeight": "24px", "fontWeight": 600, "letterSpacing": "-0.04em", "sample": "TwinLab", "usage": "The live wordmark in app chrome only. Everywhere else use the outlined logo files."}
+      ]},
+      {"name": "Text", "family": "sans", "styles": [
+        {"name": "body", "fontSize": "14px", "lineHeight": "21px", "fontWeight": 400, "sample": "Inspect within 24 h, plan a bearing change", "usage": "All UI text. Tabular figures on (font-variant-numeric: tabular-nums)."},
+        {"name": "body-strong", "fontSize": "14px", "lineHeight": "21px", "fontWeight": 600, "sample": "Bearing defect, outer race", "usage": "Values, findings, the active nav item, button labels."},
+        {"name": "label", "fontSize": "12px", "lineHeight": "16px", "fontWeight": 400, "sample": "Likely failure mode", "usage": "Field labels, table headers, axis ticks, timestamps. Always text-muted."}
+      ]},
+      {"name": "Code", "family": "mono", "styles": [
+        {"name": "code", "fontSize": "14px", "lineHeight": "21px", "fontWeight": 500, "sample": "P-03  TL-B49244  Zone D", "usage": "Codes only: asset IDs, node IDs, zone letters, MQTT topics. Never readings or units."}
+      ]}
+    ]
+  },
+  "spacing": {
+    "tokens": [
+      {"name": "space-1", "value": "4px", "usage": "Icon-to-text inside a pill."},
+      {"name": "space-2", "value": "8px", "usage": "Dot to label; tight label/value pairs."},
+      {"name": "space-3", "value": "12px", "usage": "Table cell padding; control groups."},
+      {"name": "space-4", "value": "16px", "usage": "Gaps inside a section; phone page margin."},
+      {"name": "space-5", "value": "20px", "usage": "Rule to content below it."},
+      {"name": "space-6", "value": "24px", "usage": "Sidebar padding; card-free grouping."},
+      {"name": "space-8", "value": "32px", "usage": "Between stacked sections in a column."},
+      {"name": "space-10", "value": "40px", "usage": "Page gutter on desktop; between page bands."},
+      {"name": "space-14", "value": "56px", "usage": "Between the two columns of a split layout."}
+    ]
+  },
+  "radius": {
+    "tokens": [
+      {"name": "radius-sm", "value": "6px", "usage": "Chips, segments inside a control."},
+      {"name": "radius-md", "value": "10px", "usage": "Buttons, inputs, nav items, inner wells."},
+      {"name": "radius-lg", "value": "14px", "usage": "The rare panel (logo sheets, print cards). App screens use rules, not panels."},
+      {"name": "radius-pill", "value": "999px", "usage": "Status pills, the fleet-health bar, count badges."}
+    ]
+  },
+  "size": {
+    "tokens": [
+      {"name": "control-height", "value": "44px", "usage": "Minimum height of every button, nav item and segment."},
+      {"name": "sidebar-width", "value": "232px", "usage": "Desktop sidebar. Below 768px it folds into a top bar with a Menu button."},
+      {"name": "mark-ratio", "value": "1.25", "usage": "Mark height = 1.25 × the wordmark's cap height."}
+    ]
+  },
+  "shadow": {
+    "tokens": [
+      {"name": "shadow-segment", "value": {"light": "0 1px 2px rgba(0, 0, 0, 0.12)", "dark": "0 1px 2px rgba(0, 0, 0, 0.40)"}, "usage": "The selected segment only. TwinLab has no other shadows."}
+    ]
+  }
+}

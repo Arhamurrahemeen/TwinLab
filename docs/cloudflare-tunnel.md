@@ -10,11 +10,12 @@ Android app and the browser reach them on any network, with no LAN IP and no ope
 
 The Android app uses `https://api.omnitex.app` by default. A URL saved in its Settings screen overrides it.
 
-Tunnel ID `32be9869-f55f-469c-8c3d-eb7985c34f7b`. Config: `C:\Users\Arham\.cloudflared\config.yml`:
+Tunnel `twinlab`, ID `32be9869-f55f-469c-8c3d-eb7985c34f7b` (not a secret). Config: `%USERPROFILE%\.cloudflared\config.yml`
+(use forward slashes in the path or `\\`; `<you>` is your Windows user name):
 
 ```yaml
 tunnel: 32be9869-f55f-469c-8c3d-eb7985c34f7b
-credentials-file: C:\Users\Arham\.cloudflared\32be9869-f55f-469c-8c3d-eb7985c34f7b.json
+credentials-file: C:/Users/<you>/.cloudflared/32be9869-f55f-469c-8c3d-eb7985c34f7b.json
 
 ingress:
   - hostname: api.omnitex.app
@@ -60,7 +61,7 @@ To stop it, close its terminal, or run `Stop-Process -Name cloudflared`.
 
 ## 2. Run it as a Windows service (starts on boot)
 
-A service runs as `LocalSystem`, which **does not** read `C:\Users\Arham\.cloudflared\`. Its
+A service runs as `LocalSystem`, which **does not** read `%USERPROFILE%\.cloudflared\`. Its
 config must live in the system profile. Run everything below in an **Administrator PowerShell**.
 
 ```powershell
@@ -75,7 +76,8 @@ Copy-Item "$env:USERPROFILE\.cloudflared\32be9869-f55f-469c-8c3d-eb7985c34f7b.js
 
 # 3. Point credentials-file at the new location
 (Get-Content "$sys\config.yml") `
-  -replace 'C:\\Users\\Arham\\.cloudflared', $sys |
+  -replace [regex]::Escape("$env:USERPROFILE\.cloudflared"), $sys `
+  -replace [regex]::Escape(($env:USERPROFILE -replace '\\','/') + '/.cloudflared'), ($sys -replace '\\','/') |
   Set-Content "$sys\config.yml" -Encoding utf8
 
 # 4. Install + start the service
@@ -110,3 +112,43 @@ cloudflared service uninstall
 | **502 Bad Gateway** | Tunnel is up, local service isn't | Start uvicorn on :8000 / `npm run preview` on :4173 |
 | **404** | Hostname not in `ingress` | Add it to `config.yml`, restart the tunnel |
 | `Blocked request. This host is not allowed` | Vite rejects the hostname | Add it to `allowedHosts` in `frontend/vite.config.js` |
+| **403, body `error code: 1010`** from a script | Cloudflare blocks the default Python `urllib` user agent | Send a normal `User-Agent` header. Browsers, PowerShell and WebSocket clients are unaffected |
+
+---
+
+## 4. New machine, or the credentials are gone
+
+The tunnel and its DNS records live in the Cloudflare account; only the connector credentials are local. If the
+old machine is gone you do **not** need a new tunnel or any DNS change: install `cloudflared`, log in, and
+re-issue credentials for the existing tunnel. (Done on 2026-12-16 after the original laptop was sold.)
+
+```powershell
+# 1. install
+winget install --id Cloudflare.cloudflared -e
+
+# 2. log in. Run it, open the printed link, pick omnitex.app, click Authorize, and do it immediately.
+cloudflared tunnel login
+```
+
+`tunnel login` only waits a few minutes. If it has exited by the time you authorize, the browser says "installed a
+certificate" but `~\.cloudflared\cert.pem` is never written (the log ends with `Failed to write the certificate` /
+`context deadline exceeded`). Just run it again and authorize straight away. It worked when the line
+`You have successfully logged in` appeared.
+
+```powershell
+# 3. confirm the existing tunnel is visible
+cloudflared tunnel list                   # expect: 32be9869-...  twinlab
+
+# 4. rebuild the credentials file from a fresh token (the token holds a=AccountTag, s=TunnelSecret, t=TunnelID).
+#    Treat the result as a secret: never print it, never commit it.
+$d  = "$env:USERPROFILE\.cloudflared"; $id = '32be9869-f55f-469c-8c3d-eb7985c34f7b'
+$t  = (cloudflared tunnel token twinlab | Out-String).Trim()
+$j  = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($t)) | ConvertFrom-Json
+@{AccountTag=$j.a; TunnelSecret=$j.s; TunnelID=$j.t} | ConvertTo-Json -Compress | Set-Content "$d\$id.json" -Encoding ascii
+
+# 5. write config.yml (section above), then
+cloudflared tunnel ingress validate
+cloudflared tunnel run                    # four "Registered tunnel connection" lines = up
+```
+
+Then `curl https://api.omnitex.app/health` should return `{"status":"ok"}`, and the Android app's default URL works again.

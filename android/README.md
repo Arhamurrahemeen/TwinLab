@@ -8,7 +8,7 @@ Package `com.omnitex.twinlab` · minSdk 24 · targetSdk 35.
 
 ## First-time setup (Arham)
 
-1. **Open `D:\TwinLab_v2\android` in Android Studio.** These source files were
+1. **Open `D:\TwinLab\android` in Android Studio.** These source files were
    authored outside the IDE. On first open, Android Studio will:
    - generate the Gradle wrapper JAR + `gradlew`/`gradlew.bat` (this repo only
      ships `gradle/wrapper/gradle-wrapper.properties`),

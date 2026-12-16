@@ -1,16 +1,26 @@
-# React + Vite
+# TwinLab simulator control (`sim-control/`)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A small React + Vite mini-app that drives the simulator through the backend's `/sim` endpoints:
+generator on/off, base-value sliders (fuel, load, temperature, humidity, vibration), fault injectors
+(overheat, overload, fuel theft, consumable) and a **Demo Controls** panel with one-click demo steps
+plus **Demo Reset**.
 
-Currently, two official plugins are available:
+```powershell
+npm ci               # first time (node_modules is gitignored)
+npm run dev          # Vite picks a free port, usually http://localhost:5174
+npm run build
+npm run lint
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+It talks to the backend at `http://localhost:8000` (`src/api.js`, `BASE`). Start the backend and
+`simulator.py` first; the simulator reads the same `sim_control` documents every tick.
 
-## React Compiler
+- **Base values are the simulated machine's centre point.** The simulator publishes `base ± noise`
+  (temperature ±1 °C, load ±2 A, humidity ±2 %), so a base set on an alert limit makes the machine flap
+  between OK and CHECK. Keep a healthy machine's base inside its limits by more than the noise.
+- **Demo Reset** (`POST /sim/reset`) clears alert cooldowns, switches every injector off, turns generators
+  back on, zeroes run-hours and purges the last 30 minutes of alerts. It leaves base values as you set them.
+- `seed_nfl.py` (repo root) re-creates the five NFL machines and resets their controls, base values included,
+  to the seeded baselines.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Machines are never presented as real hardware: simulated devices carry a SIMULATED badge in both clients.

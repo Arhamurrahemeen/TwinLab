@@ -184,7 +184,7 @@ A cold, undyed indigo-and-paper palette in which saturated colour is reserved fo
 - **Ink** (#14203A) and **Ink Soft** (#55627A): primary and secondary text.
 - **Focus Blue** (#3D7BD9): focus ring and the selected-part glow on the twin; never a status.
 - **Selected** (#D6DEF0): Android selected-container colour.
-- **Lab Teal on Indigo** (#8FC3D4): the "Lab" half of the wordmark on indigo. The logo colours navy #1B395B and teal #2B768B stay in `Color.kt` for the wordmark only.
+- **Lab Teal on Indigo** (#8FC3D4): the "Lab" half of the wordmark on indigo. The legacy logo colours navy #1B395B and teal #2B768B stay in `Color.kt` for the wordmark only. The 2026-12 brand pack (`assets/brand/twinlab/twinlab-tokens.json`: Twin #12324F, Lab #0F8C8C, Geist) is not yet applied to the apps, and its teal doubles as "healthy" there while this system keeps green for OK, so reconcile that before migrating the wordmark.
 
 ### Named Rules
 **The Only-Trouble-Is-Dyed Rule.** Red, amber, green and grey are status, nothing else. No decorative use, no brand accent in a status hue; chrome stays indigo, ink and paper.

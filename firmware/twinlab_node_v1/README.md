@@ -51,7 +51,7 @@ Use a terminal **without** the TwinLab `.venv` active (run `deactivate` first). 
 activation script loses cmake/ninja from PATH and `idf.py build` fails with *"cmake" must be available on the PATH*.
 
 ```powershell
-cd D:\TwinLab_v2\firmware\twinlab_node_v1
+cd D:\TwinLab\firmware\twinlab_node_v1
 . C:\Espressif\tools\Microsoft.v6.0.2.PowerShell_profile.ps1   # activate ESP-IDF in this shell
 idf.py set-target esp32      # first time only
 idf.py build

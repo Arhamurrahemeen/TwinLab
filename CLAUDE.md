@@ -8,7 +8,7 @@
 
 ## 1. What TwinLab is
 
-**TwinLab** (one word, capital T and L — *not* "TwinLab AI") is a **Predictive Maintenance (PdM) platform** — non-invasive condition monitoring + a live digital-twin view of critical machines, bilingual push alerts on its own Android app, priced in PKR. Category corrected from "SCAPM" 2026-09-05 (see vault `TwinLab_Identity.md`) — PdM is the term the real comparables (Augury, Petasense) use; "digital twin" is a feature, not the category. Architecturally **APM 4.0** (wireless condition monitoring + standalone cloud, non-invasive install) vs the incumbents' APM 3.0 (Siemens MindSphere / GE Predix / IBM Maximo / PTC ThingWorx — deep OT integration required). Built by **OmniteX** (Pakistan; founder Muhammad Arham Rajput). Currently past Phase 18 of the MVP v2 rebuild. **No active incubation track** — NIC Hyderabad C9, NIC Karachi C16 and SEIC Karachi C2 all closed, not selected (confirmed 2026-10-06). OmniteX sits in ORIC DUET RPDU Cohort 2 (NASTP office).
+**TwinLab** (one word, capital T and L — *not* "TwinLab AI") is a **Predictive Maintenance (PdM) platform** — non-invasive condition monitoring + a live digital-twin view of critical machines, bilingual push alerts on its own Android app, priced in PKR. Category corrected from "SCAPM" 2026-09-05 (see vault `TwinLab_Identity.md`) — PdM is the term the real comparables (Augury, Petasense) use; "digital twin" is a feature, not the category. Architecturally **APM 4.0** (wireless condition monitoring + standalone cloud, non-invasive install) vs the incumbents' APM 3.0 (Siemens MindSphere / GE Predix / IBM Maximo / PTC ThingWorx — deep OT integration required). Built by **OmniteX** (Pakistan; founder Muhammad Arham Rajput). Currently past Phase 23 of the MVP v2 rebuild (Phase 19's file is still open; Phase 22 awaits its on-device check). **No active incubation track** — NIC Hyderabad C9, NIC Karachi C16 and SEIC Karachi C2 all closed, not selected (confirmed 2026-10-06). OmniteX sits in ORIC DUET RPDU Cohort 2 (NASTP office).
 
 **Lead vertical: Textile + FMCG enterprise plants** (locked 2026-08-10) — SCADA-present plants with non-invasive coverage gaps (gensets, compressors, chillers, HVAC, older lines), running in parallel with an SME feeder motion (hospitals, guest houses, general SME). **Genset is a supported machine and feeder/service offering, no longer the wedge.**
 
@@ -21,6 +21,8 @@
 
 **The real competitor is the spreadsheet and the ledger** — not Siemens / GE Predix / AVEVA. Never frame TwinLab as a cheap Western-platform clone. We **complement** existing workflows; we never ask the owner to change how he works.
 
+**Brand:** logos and design tokens live in `assets/brand/` (TwinLab "2026-12 Geist" pack + OmniteX logos). Use those; the pre-2026-12 logo files and the old README banner were deleted in Phase 24. Product truth: `PRODUCT.md`. Visual design system: `DESIGN.md`.
+
 ---
 
 ## 2. Tech stack (locked — change requires a conversation, not a commit)
@@ -29,7 +31,7 @@
 |---|---|
 | Hardware (real) | ESP32 + DHT22 (temp/humidity) + MPU6050 (accel/vibration). Firmware is **ESP-IDF 6.x** (`idf.py`), lives in `firmware/twinlab_node_v1/`. Publishes `temperature`, `humidity`, `accel_x/y/z`, `vibration` on the MQTT contract via a hand-rolled publish-only MQTT-over-TCP client (no esp-mqtt dependency). **Device ID is MAC-derived at boot** (Phase 15) — no per-board `secrets.h` edit; the bench unit currently publishes as `TL-B49244`, flashed and verified live. **No fuel sensor, no CT clamp owned yet** — fuel-theft and load-current stay simulator-only until those parts are bought. |
 | Messaging | MQTT via **Mosquitto** |
-| Buyer app | Native **Kotlin + Jetpack Compose** (Material 3), `android/`, single Gradle module, package `com.omnitex.twinlab`. Ktor client (REST + WebSocket), kotlinx.serialization, DataStore. Machine list + per-machine detail with **3D digital twins via SceneView 2.2.1 (Filament)**, loading the shared `.glb` models from `assets/models/`. Status comes from the backend verdict (`GET /fleet`, `GET /devices/{id}/health`), never re-derived on the phone. Talks to the backend over the LAN (base URL set in a Settings screen). JVM unit tests only. |
+| Buyer app | Native **Kotlin + Jetpack Compose** (Material 3), `android/`, single Gradle module, package `com.omnitex.twinlab`. Ktor client (REST + WebSocket), kotlinx.serialization, DataStore. Machine list + per-machine detail with **3D digital twins via SceneView 2.2.1 (Filament)**, loading the shared `.glb` models from `assets/models/`. Status comes from the backend verdict (`GET /fleet`, `GET /devices/{id}/health`), never re-derived on the phone. Talks to the backend at `https://api.omnitex.app` (Cloudflare Tunnel) by default; a URL saved in its Settings screen overrides it (LAN fallback `http://<laptop-IP>:8000`). JVM unit tests only. |
 | Time-series DB | **InfluxDB 2.7** (sensor readings) |
 | Document DB | **MongoDB 7.0** (device registry, thresholds, alerts, sim control) |
 | Backend | **FastAPI** (Python) |
@@ -37,7 +39,7 @@
 | Alerts | **Firebase Cloud Messaging** push to the TwinLab Android app, bilingual (EN + Roman Urdu) + rupee-anchored. Broadcast to every registered device token (`push_tokens` collection); `backend/push.py` + `backend/routers/push.py`. Graceful no-op when `fcm_credentials_file` is unset. Twilio/WhatsApp retired in Phase 14. |
 | Frontend | **React + Vite** + **three.js** (3D twins: one scissored WebGL canvas for every twin; models in `frontend/src/twin/models.js`, exported to `.glb` for web + Android by `npm run models`) |
 | Sim control | Separate **Vite** mini-app, same FastAPI backend |
-| Deploy | Docker Compose (dev) |
+| Deploy | Docker Compose (dev) · public URLs `api.omnitex.app` + `twinlab.omnitex.app` via **Cloudflare Tunnel** (`docs/cloudflare-tunnel.md`) |
 
 **AI policy:** Groq is the only LLM. **Gemini is not used** (rate limits). **Isolation Forest is parked** for the MVP — alerting is threshold + fuel-theft rule. RUL stays **rule-based** (no trained LSTM).
 
@@ -45,10 +47,13 @@
 
 ---
 
-## 3. Run everything (Windows, from repo root `D:\TwinLab_v2`)
+## 3. Run everything (Windows, from repo root `D:\TwinLab`)
+
+First time on a machine: `.venv` and every `node_modules` are gitignored, and the device registry lives in a Docker volume — a fresh clone/Docker has none of it. Create the venv with an explicit Python 3.12 (a bare `python` may be the ESP-IDF one), `pip install -r requirements.txt`, `npm ci` in `frontend/` and `sim-control/`, then `seed_nfl.py` once.
 
 ```powershell
 docker compose up -d                                   # Mosquitto + InfluxDB + MongoDB
+.venv\Scripts\python seed_nfl.py                       # first run only: registers the 5 NFL demo machines (idempotent)
 .venv\Scripts\python ingestion.py                      # MQTT -> InfluxDB
 .venv\Scripts\python simulator.py                      # registry-driven sim publisher
 cd backend && ..\.venv\Scripts\uvicorn main:app --reload --host 0.0.0.0 --port 8000
@@ -87,7 +92,7 @@ Replace `COM<N>` with the port Device Manager assigns on connect. No external co
 
 ### Android app (`android/`, Kotlin + Compose)
 
-Open `D:\TwinLab_v2\android` in Android Studio → let it generate the Gradle
+Open `D:\TwinLab\android` in Android Studio → let it generate the Gradle
 wrapper + sync (it pulls Gradle 8.9 / AGP 8.7.2 / SDK 35). Run on a device on the
 **same LAN as the backend**; first launch shows a Settings screen — enter
 `http://<laptop-LAN-IP>:8000`. `gradlew :app:testDebugUnitTest` runs the JVM unit
@@ -134,7 +139,7 @@ This contract is the seam that makes the system **source-agnostic**: simulator a
 - Don't add MQTT broker auth yet (anonymous is intentional through the MVP).
 - Don't add Kubernetes / Helm / Terraform.
 - Don't write a test suite yet.
-- Don't rename the GitHub repo (`TwinLab-AI`) — it breaks remotes. Fix the **product name in code/UI strings** to "TwinLab" instead.
+- Don't rename the GitHub repo again — it breaks remotes and links. The product name in code/UI strings is "TwinLab".
 - Don't commit `backend/.env` or firmware `main/secrets.h` (both gitignored, both hold credentials).
 - Don't change the MQTT topic contract.
 - **Don't expand the hardware node's sensor set beyond what `phase-13.md` scopes** (temperature, humidity, accel_x/y/z, and `vibration` — all raw passthrough values). Vibration now has a threshold alert rule and drives run/stop detection for the run-hours meter (Phase 16) — **`VIB_RUNNING_G` and the vibration alert threshold are both uncalibrated placeholders** (no hardware node has ever been mounted on a spinning machine) and need recalibration once one is.
@@ -207,7 +212,8 @@ History: `phase-1..4` = original build (done). v2 rebuild continues as **phase-5
 | 20 | `phase/phase-20.md` | Shade Card redesign: backend `health.py` is the one status verdict (DANGER / CHECK / OK / NO SIGNAL + fault trend), `/fleet` + `/devices/{id}/health`. Web dashboard and Android app rebuilt around live 3D twins of every machine; status as word + icon + pattern, worst machine first; TV floor view. Design system in `DESIGN.md`, product truth in `PRODUCT.md`. | ✅ |
 | 21 | `phase/phase-21.md` | Critique/audit hardening: Android crash on leaving the list (one shared Filament engine) + cold-start deep link, friendly errors with Retry, Shade Card Alerts screen (names, Roman Urdu first), neutral twin paint, live-consistent detail values, `/health` history cache, web dialogs/labels/landmarks, phone-width stage layout. | ✅ |
 | 22 | `phase/phase-22.md` | Reliability & performance hardening: Influx/Groq off the event loop + bounded (stdlib date parsing: 7.8x faster heavy queries, 3.8 s stalls -> 40 ms), Firebase init race, MQTT/ingestion/simulator survive a broker restart, WS fan-out with timeouts, Mongo indexes + fail-fast, `/ready`, batched ingestion + clock guard, web polling pauses when hidden + three.js chunk, Android polls only while visible + timeouts + Filament model leak fix. | ⬜ code done; Realme on-device check pending |
-| 23 | `phase/phase-23.md` | Dashboard audit fixes: no false "all clear" before alerts load, machine names wrap to two lines instead of the identical "NFL …" cut-off, Add tile fills the odd grid cell, 44 px phone touch targets. | ✅ |
+| 23 | `phase/phase-23.md` | Dashboard audit fixes: no false "all clear" before alerts load, machine names wrap to two lines instead of the identical "NFL …" cut-off, Add tile fills the odd grid cell, 44 px phone touch targets; cold-storage seed baselines moved mid-band (they flapped OK<->CHECK). | ✅ |
+| 24 | `phase/phase-24.md` | Docs refresh + new brand: README / CLAUDE.md / PRODUCT / DESIGN / tunnel guide brought in line with Phases 20-23; TwinLab "2026-12 Geist" + OmniteX logos in `assets/brand/`, old logos and banner deleted. Docs only. | ✅ |
 
 Update the Status column (⬜ → ✅) as each phase's "Actually achieved" is written. Use ⏸ for phases explicitly deferred (scope moved elsewhere or postponed to a later cycle).
 
@@ -223,8 +229,8 @@ Earlier contributors (Wahaj, Kaif, Muskan, Abaan) are **not** the team — don't
 
 ## 10. GitHub
 
-Remote: `https://github.com/Arhamurrahemeen/TwinLab-AI.git`
+Remote: `https://github.com/Arhamurrahemeen/TwinLab.git` (formerly `TwinLab-AI`; GitHub redirects the old URL). `main` holds the shipped app (Phases 20-23 merged 2026-12-17).
 
 ---
 
-*Last updated: 2026-11-28 (Phase 20 Shade Card redesign shipped; Phase 19 file still open) — docs synced with vault: all incubation tracks closed (none selected), Arham is the sole founder, Phase 16 vibration alert + run-hours is live truth, alerts go only through FCM push to the TwinLab Android app (no Twilio). End-to-end push verified on a physical phone 2026-09-13 (`phase/rd_benchmarks.md`).*
+*Last updated: 2026-12-17 (Phases 20-24 on `main`; Phase 19 file still open, Phase 22 on-device check pending) — docs synced with vault: all incubation tracks closed (none selected), Arham is the sole founder, Phase 16 vibration alert + run-hours is live truth, alerts go only through FCM push to the TwinLab Android app (no Twilio). End-to-end push verified on a physical phone 2026-09-13 (`phase/rd_benchmarks.md`).*
