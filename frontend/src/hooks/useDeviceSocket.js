@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 const MAX_MESSAGES = 200
-const RECONNECT_DELAY = 3000
+// 1 s, 2 s, 4 s … capped, with jitter so every open tab doesn't reconnect in the same instant after a backend restart
+const backoff = (n) => Math.min(30000, 1000 * 2 ** n) * (0.75 + Math.random() * 0.5)
 
 export function useDeviceSocket(deviceId) {
   const [messages, setMessages] = useState([])
@@ -17,6 +18,7 @@ export function useDeviceSocket(deviceId) {
     }
 
     let cancelled = false
+    let attempt = 0
 
     function connect() {
       if (cancelled) return
@@ -24,7 +26,7 @@ export function useDeviceSocket(deviceId) {
       const ws = new WebSocket(`${protocol}//${window.location.host}/ws/${deviceId}`)
       wsRef.current = ws
 
-      ws.onopen = () => { if (!cancelled) setConnected(true) }
+      ws.onopen = () => { if (!cancelled) { attempt = 0; setConnected(true) } }
 
       ws.onmessage = (event) => {
         if (cancelled) return
@@ -38,9 +40,10 @@ export function useDeviceSocket(deviceId) {
       }
 
       ws.onclose = () => {
-        if (cancelled) return
+        if (cancelled || ws !== wsRef.current) return   // a superseded socket must not spawn a second one
         setConnected(false)
-        timerRef.current = setTimeout(connect, RECONNECT_DELAY)
+        clearTimeout(timerRef.current)
+        timerRef.current = setTimeout(connect, backoff(attempt++))
       }
 
       ws.onerror = () => {
@@ -48,11 +51,21 @@ export function useDeviceSocket(deviceId) {
       }
     }
 
+    // network back (laptop wakes, phone off a dead spot): retry now, not at the end of a long backoff
+    const online = () => {
+      if (cancelled || wsRef.current?.readyState <= WebSocket.OPEN) return
+      clearTimeout(timerRef.current)
+      attempt = 0
+      connect()
+    }
+
     setMessages([])
     connect()
+    addEventListener('online', online)
 
     return () => {
       cancelled = true
+      removeEventListener('online', online)
       clearTimeout(timerRef.current)
       wsRef.current?.close()
       wsRef.current = null

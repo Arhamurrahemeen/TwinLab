@@ -1,3 +1,4 @@
+import Modal from './Modal'
 import { useEffect, useState } from 'react'
 import { updateThreshold, buildThresholds } from '../threshold-utils'
 import { sensorOptionsFor } from '../sensor-options'
@@ -75,12 +76,7 @@ export default function RegisterDevice({ onCreated, onClose }) {
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={e => e.stopPropagation()}>
-        <div className="modal-header">
-          <span className="modal-title">Register Device</span>
-          <button className="modal-close" onClick={onClose}>✕</button>
-        </div>
+    <Modal title="Register a machine" onClose={onClose}>
 
         <form className="modal-form" onSubmit={submit}>
           <label className="field-label">Device ID *</label>
@@ -161,6 +157,7 @@ export default function RegisterDevice({ onCreated, onClose }) {
                     placeholder="—"
                     value={thresholds[sensor]?.min ?? ''}
                     onChange={e => setThreshold(sensor, 'min', e.target.value)}
+                    aria-label={`${sensor} min`}
                   />
                   <input
                     className="field-input threshold-input"
@@ -168,6 +165,7 @@ export default function RegisterDevice({ onCreated, onClose }) {
                     placeholder="—"
                     value={thresholds[sensor]?.max ?? ''}
                     onChange={e => setThreshold(sensor, 'max', e.target.value)}
+                    aria-label={`${sensor} max`}
                   />
                 </div>
               ))}
@@ -180,7 +178,6 @@ export default function RegisterDevice({ onCreated, onClose }) {
             {saving ? 'Registering…' : 'Register'}
           </button>
         </form>
-      </div>
-    </div>
+    </Modal>
   )
 }

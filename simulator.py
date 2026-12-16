@@ -158,10 +158,17 @@ def _log_devices(devices):
 
 def main():
     mqtt_client = mqtt.Client()
-    mqtt_client.connect(MQTT_HOST, MQTT_PORT)
+    mqtt_client.reconnect_delay_set(min_delay=1, max_delay=30)
+    while True:   # broker not up yet: retry instead of crashing
+        try:
+            mqtt_client.connect(MQTT_HOST, MQTT_PORT)
+            break
+        except OSError as e:
+            print(f"[MQTT] Broker unreachable ({e}), retrying in 3s")
+            time.sleep(3)
     mqtt_client.loop_start()
 
-    mongo   = pymongo.MongoClient(MONGO_URI)
+    mongo   = pymongo.MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
     col     = mongo[MONGO_DB]["devices"]
     sim_col = mongo[MONGO_DB]["sim_control"]
 

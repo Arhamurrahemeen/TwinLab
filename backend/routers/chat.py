@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 
@@ -6,7 +7,7 @@ from groq import Groq
 from pydantic import BaseModel
 
 from config import settings
-from db.influx import get_query_api
+from db.influx import get_query_api, run_blocking
 
 log = logging.getLogger("twinlab.chat")
 router = APIRouter()
@@ -61,6 +62,16 @@ def _build_context(device_id: str, readings: dict) -> str:
     return "\n".join(lines)
 
 
+_groq: Groq | None = None
+
+
+def _client() -> Groq:
+    global _groq
+    if _groq is None:
+        _groq = Groq(api_key=settings.groq_api_key, timeout=20.0, max_retries=1)
+    return _groq
+
+
 class ChatRequest(BaseModel):
     device_id: str
     message: str
@@ -75,12 +86,13 @@ async def chat(req: ChatRequest):
     if not settings.groq_api_key:
         raise HTTPException(503, "Groq API key not configured")
 
-    readings = _fetch_latest_readings(req.device_id)
+    # Both the InfluxDB and Groq clients are synchronous: run them in a worker thread
+    readings = await run_blocking(_fetch_latest_readings, req.device_id)
     context = _build_context(req.device_id, readings)
 
     try:
-        client = Groq(api_key=settings.groq_api_key)
-        response = client.chat.completions.create(
+        response = await asyncio.to_thread(
+            _client().chat.completions.create,
             model="llama-3.3-70b-versatile",
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},

@@ -15,7 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +50,14 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        topBar = { TwinLabTopBar(title = { Text("Backend connection") }) },
+        topBar = {
+            TwinLabTopBar(
+                title = { Text("Backend connection") },
+                navigationIcon = {
+                    if (canGoBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+            )
+        },
     ) { pad ->
         Column(
             Modifier
@@ -57,15 +67,15 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                "Enter the TwinLab backend address. Use the laptop's LAN IP — " +
-                    "not localhost — and start uvicorn with --host 0.0.0.0.",
+                "TwinLab connects to https://api.omnitex.app. Change this only if your " +
+                    "installer gave you a different address, such as a server on your plant's own network.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
                 label = { Text("Base URL") },
-                placeholder = { Text("http://192.168.1.100:8000") },
+                placeholder = { Text("https://api.omnitex.app") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
@@ -81,14 +91,11 @@ fun SettingsScreen(
                     CircularProgressIndicator(Modifier.size(18.dp))
                     Text("  Testing…")
                 }
-                TestResult.Ok -> Text("✓ Connected", color = MaterialTheme.colorScheme.primary)
-                is TestResult.Failed -> Text("✗ ${t.reason}", color = MaterialTheme.colorScheme.error)
+                TestResult.Ok -> Text("Connected.", color = MaterialTheme.colorScheme.primary)
+                is TestResult.Failed -> Text("Couldn’t connect to that address. Check it, and that the TwinLab server is running.", color = MaterialTheme.colorScheme.error)
                 TestResult.Idle -> {}
             }
 
-            if (canGoBack) {
-                TextButton(onClick = onBack) { Text("Cancel") }
-            }
         }
     }
 }

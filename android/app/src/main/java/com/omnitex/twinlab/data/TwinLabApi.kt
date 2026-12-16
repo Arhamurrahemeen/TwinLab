@@ -3,6 +3,7 @@ package com.omnitex.twinlab.data
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -23,10 +24,25 @@ class TwinLabApi(private val baseUrl: String) {
         install(ContentNegotiation) {
             json(Json { ignoreUnknownKeys = true; isLenient = true })
         }
+        // A dead tunnel or a phone on one bar must fail fast into the "stale" state, not hang
+        // a poll for OkHttp's defaults while the screen shows old data as if it were live.
+        install(HttpTimeout) {
+            connectTimeoutMillis = 5_000
+            requestTimeoutMillis = 8_000
+            socketTimeoutMillis = 8_000
+        }
     }
 
     suspend fun getDevices(): List<Device> =
         client.get("$baseUrl/devices").body()
+
+    /** Every machine with its health verdict, worst first. */
+    suspend fun getFleet(): List<Device> =
+        client.get("$baseUrl/fleet").body()
+
+    /** One machine's verdict including the fault trend. */
+    suspend fun getHealth(id: String): Device =
+        client.get("$baseUrl/devices/$id/health").body()
 
     suspend fun getLastKnown(id: String): Map<String, Reading> =
         client.get("$baseUrl/devices/$id/last-known").body()

@@ -1,9 +1,10 @@
+import asyncio
 import logging
 import re
 from fastapi import APIRouter, HTTPException, Query
 
 from config import settings
-from db.influx import get_query_api
+from db.influx import get_query_api, run_blocking
 
 log = logging.getLogger("twinlab.readings")
 router = APIRouter()
@@ -35,20 +36,22 @@ from(bucket: "{settings.influx_bucket}")
   |> filter(fn: (r) => r.sensor == "{sensor}")
   |> tail(n: {limit})
 """
-    try:
-        tables = get_query_api().query(flux, org=settings.influx_org)
-    except Exception as e:
-        log.error(f"[InfluxDB] Query failed: {e}")
-        raise HTTPException(500, "InfluxDB query failed")
-
-    results = []
-    for table in tables:
-        for record in table.records:
-            results.append({
+    def run() -> list[dict]:
+        return [
+            {
                 "ts": record.get_time().isoformat(),
                 "value": record.get_value(),
                 "unit": record.values.get("unit", ""),
                 "sensor": sensor,
                 "device_id": device_id,
-            })
-    return results
+            }
+            for table in get_query_api().query(flux, org=settings.influx_org)
+            for record in table.records
+        ]
+
+    # influxdb_client is synchronous: on the event loop it froze every request and WS push for seconds
+    try:
+        return await run_blocking(run)
+    except Exception as e:
+        log.error(f"[InfluxDB] Query failed: {e}")
+        raise HTTPException(500, "InfluxDB query failed")

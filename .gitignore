@@ -40,8 +40,22 @@ mosquitto/log/
 *.zip
 
 git-commands.md 
-# Demo pipeline: renders, recordings, deps (regenerate with demo/record.mjs + remotion render)
+# Demo pipeline renders, recordings and deps (regenerate with demo/record.mjs + remotion render)
 demo/out/
 demo/logs/
+# Brag-video work files; final exports in brag-output/ remain trackable.
 brag-output/work/
 node_modules/
+.playwright-mcp/
+
+firmware/twinlab_rig_v1/main/secrets.h
+firmware/twinlab_rig_v1/build/
+firmware/twinlab_rig_v1/sdkconfig
+firmware/twinlab_rig_v1/sdkconfig.old
+logs/
+
+# Local-only: Cloudflare account cache, editor configs, Office lock files
+.cloudflare/
+.vscode/
+.clangd
+~$*

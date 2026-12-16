@@ -15,7 +15,8 @@ import com.omnitex.twinlab.ui.settings.SettingsViewModel
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -31,8 +32,10 @@ class AppContainer(app: Application) {
     val baseUrl: StateFlow<String?> =
         settings.baseUrl.stateIn(scope, SharingStarted.Eagerly, null)
 
+    // runningFold: the previous client is closed when the URL changes (was: its OkHttp threads leaked)
     val api: StateFlow<TwinLabApi?> = settings.baseUrl
-        .map { url -> url?.let { TwinLabApi(it) } }
+        .distinctUntilChanged()
+        .runningFold(null as TwinLabApi?) { old, url -> old?.close(); url?.let { TwinLabApi(it) } }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     /** For screens whose ViewModel needs no runtime args. */
