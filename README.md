@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/twinlab/svg/twinlab-lockup-dark.svg">
-  <img src="./assets/brand/twinlab/svg/twinlab-lockup-light.svg" alt="TwinLab by OmniteX" width="420">
-</picture>
+<img src="./assets/brand/readme/twinlab-header.png" alt="TwinLab by OmniteX" width="560">
 
 <br/>
 
@@ -317,10 +314,7 @@ the LAN IP with `http://` and `:8000`. Test from the phone's browser:
 
 <br/>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/omnitex/svg/OmniteX_Wordmark_Transparent_Dark.svg">
-  <img src="./assets/brand/omnitex/svg/OmniteX_Wordmark_Transparent.svg" alt="OmniteX" height="36">
-</picture>
+<img src="./assets/brand/readme/omnitex-footer.png" alt="OmniteX" width="340">
 
 <sub>Living document — updated at the end of every phase.</sub>
 
