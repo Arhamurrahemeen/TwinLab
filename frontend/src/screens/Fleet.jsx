@@ -39,7 +39,7 @@ function Tile({ d, big }) {
   return (
     <button className={`t ${big ? 't--big' : ''} ${h.status === 'no_signal' ? 't--grey' : ''}`} onClick={() => openMachine(d.device_id)} aria-label={`${d.name}: ${WORD[h.status]}. ${h.headline}`}>
       <span className={`tag ${d.source === 'hardware' ? 'tag--real' : ''}`}>{d.source === 'hardware' ? 'REAL SENSOR' : 'SIMULATED'}</span>
-      <span className="t__n">{d.name}</span>
+      <span className="t__n" title={d.name}>{d.name}</span>
       <span className="p">{plantOf(d)}{big && d.asset_type ? ` · ${d.asset_type.replace(/_/g, ' ')}` : ''}</span>
       <Twin device={d} spin="hover" className="t__twin" />
       {big && <span className="hint">Open to rotate the twin and inspect each part</span>}
@@ -55,7 +55,7 @@ function Tile({ d, big }) {
 
 export default function Fleet() {
   const { data: fleet, error, reload } = usePoll(getFleet, 3000)
-  const { data: feed } = usePoll((s) => getFeed(12, s), 5000)
+  const { data: feed, error: feedError } = usePoll((s) => getFeed(12, s), 5000)
   const { data: unregistered } = usePoll(discoverDevices, 15000)
   const [plant, setPlant] = useState(null)
   const [adding, setAdding] = useState(false)
@@ -69,6 +69,9 @@ export default function Fleet() {
   const lead = shown.length > 0 && shown[0].health.status !== 'ok'
   // rows the small tiles (+ the Add tile) fill in two columns; the lead tile and feed span them all
   const rows = Math.max(2, Math.ceil((shown.length - (lead ? 1 : 0) + 1) / 2))
+  // small tiles + the Add tile = shown.length cells in two columns; an odd count leaves one bare cell,
+  // so the Add tile takes both columns
+  const addWide = lead && shown.length % 2 === 1
   // latest alert per machine + sensor + kind: the feed lists what needs attention, not every repeat
   const attention = useMemo(() => {
     const seen = new Set()
@@ -101,7 +104,7 @@ export default function Fleet() {
         {shown.map((d) => (
           <button key={d.device_id} className="rc" onClick={() => openMachine(d.device_id)} aria-label={`${d.name}: ${WORD[d.health.status]}`}>
             <StatusChip status={d.health.status} size="lg" />
-            <span className="rc__n">{d.name}</span>
+            <span className="rc__n" title={d.name}>{d.name}</span>
           </button>
         ))}
       </nav>
@@ -116,13 +119,15 @@ export default function Fleet() {
 
       <div className="fleet" style={{ '--rows': rows }}>
         {shown.map((d, i) => <Tile key={d.device_id} d={d} big={i === 0 && lead} />)}
-        <button className="t t--add" onClick={() => setAdding(true)}>
+        <button className={`t t--add ${addWide ? 't--wide' : ''}`} onClick={() => setAdding(true)}>
           <b>+ Add machine</b>
           <span className="p">{unregistered?.length ? `${unregistered.length} sensor${unregistered.length > 1 ? 's' : ''} found, not registered yet` : 'Register a sensor node'}</span>
         </button>
         <aside className="feed">
           <h2>Needs attention</h2>
-          {attention.length === 0 && <p className="p">Nothing needs attention right now.</p>}
+          {/* feed is null until the first response: that is "not known yet", never "all clear" */}
+          {feed == null && <p className="p" role="status">{feedError ? 'Can’t load alerts right now. Retrying.' : 'Checking alerts…'}</p>}
+          {feed != null && attention.length === 0 && <p className="p">Nothing needs attention right now.</p>}
           {attention.map((a, i) => (
             <button key={i} className="al" onClick={() => openMachine(a.device_id)}>
               <StatusChip status={a.alert_type === 'consumable_reorder' ? 'ok' : FEED_STATUS[a.severity] ?? 'check'} label={a.alert_type === 'consumable_reorder' ? 'DUE' : a.alert_type === 'fuel_theft' ? 'THEFT' : undefined} size="sm" />

@@ -50,13 +50,14 @@
 .rib { background: var(--indigo); padding: 0 28px 18px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 10px; overflow-x: auto; flex: none; scrollbar-width: none; }
 .rc { background: #fff; display: flex; flex-direction: column; text-align: left; transition: transform .25s var(--ease); }
 .rc:hover { transform: translateY(-2px); }
-.rc__n { font-weight: 600; font-size: 13px; padding: 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* two lines, not one: every machine name starts "NFL …", so the end of the name is what tells them apart */
+.rc__n { font-weight: 600; font-size: 13px; line-height: 1.25; padding: 6px 10px; min-height: calc(2.5em + 12px); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 
 /* ── Fleet grid ────────────────────────── */
 .fleet { flex: 1; display: grid; grid-template-columns: 1.45fr 1fr 1fr minmax(300px, 330px); grid-auto-rows: minmax(240px, 1fr); gap: 1px; background: var(--rule); border-top: 1px solid var(--rule); }
 .t { background: var(--tile); padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; position: relative; text-align: left; min-width: 0; transition: background .2s; }
 .t:hover { background: #fff; }
-.t__n { font-weight: 700; font-size: 17px; padding-right: 104px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t__n { font-weight: 700; font-size: 17px; line-height: 1.25; padding-right: 104px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .t__twin { flex: 1; }
 .t .r { font-weight: 700; font-size: 16px; }
 .t .r small { display: block; font-weight: 600; font-size: 15px; color: var(--ink-2); margin-top: 2px; }
@@ -69,6 +70,7 @@
 .t--grey .t__n, .t--grey .r { color: #5E6672; }
 .t--add { align-items: center; justify-content: center; outline: 1px dashed #9AA6B8; outline-offset: -1px; background: var(--card); }
 .t--add b { font-weight: 700; font-size: 18px; color: var(--indigo); }
+.t--wide { grid-column: span 2; }
 .hint { font-weight: 600; font-size: 13px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; }
 .feed { grid-column: -2; grid-row: 1 / span var(--rows, 3); background: #fff; padding: 22px; overflow: auto; }
 .feed h2 { font-weight: 800; font-size: 22px; margin-bottom: 12px; }
@@ -206,6 +208,9 @@
   .chat-panel { right: 8px; width: calc(100vw - 16px); }
   .top { flex-wrap: wrap; height: auto; min-height: 64px; row-gap: 0; }
   .top .btn-o { display: none; }
+  .tab, .chat-fab { min-height: 44px; }
+  .wm { display: inline-flex; align-items: center; min-height: 44px; }
+  .t--wide { grid-column: auto; }  /* one column on a phone: a span would add an implicit second one */
   .top .tabs { order: 10; flex-basis: 100%; padding-bottom: 10px; }  /* plant filter keeps working on a phone */
   .crumb a, .rowbtn, .btn-s, .pin button { min-height: 44px; }
   .stage { display: flex; flex-direction: column; }
