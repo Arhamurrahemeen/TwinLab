@@ -25,9 +25,10 @@ def _contact(role: str, name: str) -> dict:
 
 # ponytail: base_values.temperature is intentionally offset -5 on devices where
 # generator_on defaults True, because simulator.py adds +5C when gen_on (its
-# "engine running warms things up" model). Without the offset, GEN-01 /
-# SHJ-COLD-04 / FSD-STOR-05 baseline noise straddles their max threshold and
-# alerts fire on tick 1. Revisit if simulator.py's warm-up model changes.
+# "engine running warms things up" model). Without the offset, GEN-01's
+# baseline noise straddles its max threshold and alerts fire on tick 1.
+# Revisit if simulator.py's warm-up model changes. (The two cold-storage units
+# are not offset: their base sits mid-band, away from both limits.)
 DEVICES = [
     {
         "device_id": "NFL-SITE-GEN-01",
@@ -124,7 +125,8 @@ DEVICES = [
         "vendor_whatsapp": _ARHAM_WHATSAPP,
         "run_hours_threshold": 750,
         "contacts": [_contact("owner", "Arham"), _contact("supply_chain_lead", "Sharjah Supply Chain Lead")],
-        "base_values": {"temperature": -25, "humidity": 65},  # -5 offset (gen_on)
+        # mid-band of the -25..-15 limit: simulator noise is +/-1 C, so a base on the limit flaps OK<->CHECK
+        "base_values": {"temperature": -20, "humidity": 65},
     },
     {
         "device_id": "NFL-FSD-STOR-05",
@@ -148,7 +150,8 @@ DEVICES = [
         # No load_current sensor on this device — run_hours accumulation is a
         # no-op, so run_hours_threshold is left at the schema default (unused).
         "contacts": [_contact("supply_chain_lead", "FSD Supply Chain Lead"), _contact("owner", "Arham")],
-        "base_values": {"temperature": 5, "humidity": 55},  # -5 offset (gen_on)
+        # mid-band of the 5..15 limit (same reason as SHJ-COLD-04: noise is +/-1 C)
+        "base_values": {"temperature": 10, "humidity": 55},
     },
 ]
 

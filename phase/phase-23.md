@@ -47,3 +47,20 @@ Deviations / deferred:
 - Desktop pointer targets (tabs 38, logo 35, Floor view 41, chat 40) left as-is: the 44 px rule is scoped to <=640 px.
 - Not done (audit polish): `°C` typography, chiller/cold-storage sharing one twin model, lead-tile twin size.
 - Gotcha: the skill's full-page screenshot stitches a live page and showed overlapping tabs / duplicated cards that do not exist; fixed-viewport measurements in a real browser are the source of truth.
+
+### Addendum (same day): status flapping on the two cold-storage machines
+Symptom reported after the first deploy: NFL Kunri Red Chili Cold Storage kept flipping yellow (CHECK) <-> OK, and all machines went grey (NO SIGNAL) now and then.
+- **Yellow flicker — cause:** `seed_nfl.py` set the simulated baseline of `NFL-SHJ-COLD-04` (-25 C) and `NFL-FSD-STOR-05` (5 C) exactly on their lower limits (-25 / 5). Simulator noise is +/-1 C, so about half the readings were out of limits and the verdict flipped every few seconds (measured: both flapped, the other three machines were steady). A stale "-5 offset (gen_on)" comment hid that the simulator no longer adds a warm-up offset to temperature.
+- **Fix:** baselines moved mid-band (-20 C and 10 C); seed re-run (it `$set`s `sim_control`). Verified: 15 samples over 75 s, all five machines OK.
+- **All grey — cause:** NO SIGNAL means no reading for `STALE_S` = 60 s (`backend/health.py`). `health.last_known` is in-memory, so any backend restart (including a uvicorn `--reload`) or a simulator restart turns every machine grey until fresh readings arrive. Not changed; expected behaviour after a restart.
+
+### Verification run (2026-12-17, before merging into main)
+Run against the live stack (Docker Mongo/Influx/Mosquitto, uvicorn, ingestion, simulator, Vite dev + preview, Cloudflare tunnel):
+- **Static:** `compileall` on backend + root scripts OK; `backend/health.py` self-check passed; `test_simulator.py` OK; `oxlint` (frontend, sim-control) 0 errors (warnings pre-existing); `vite build` OK for frontend and sim-control.
+- **Backend GET sweep:** all 14 parameterless GET routes 200 (slowest `/devices/{id}/health` 184 ms).
+- **End-to-end (throwaway device `ZZ-TEST-01`):** MQTT -> WS bridge, last-known, discover, ingestion -> InfluxDB -> readings API; register / duplicate(400) / patch / empty patch(400) / delete(204->404); malformed JSON, non-numeric value, bad topic and a 1970 `ts` published and all services survived (`/ready` ok); Flux-injection ids and sensors rejected 4xx (never 500); out-of-range limit 422.
+- **UI (Playwright, 1440 + 390):** 20/20 - fleet, ribbon, worst-first order, plant filter, machine detail + Back, TV floor view, Add dialog + Escape, chat open/close, phone overflow/columns/44 px, unknown machine id does not crash. Only console error was the intentional 404.
+- **Push / validation:** token register + unregister 204, empty bodies 422, unknown sim device 404.
+- **Public tunnel:** api + twinlab hosts 200, built bundle served, WebSocket through `wss://api.omnitex.app` delivers live readings. Cloudflare returns 403 (error 1010) to Python's default `urllib` user agent - a test-client artifact, not an app bug.
+- **Not run:** Android JVM tests (no JDK / Android SDK on this machine), firmware build (no ESP-IDF shell), live Groq chat, FCM delivery (no credentials), `/sim/reset` (would erase the demo state).
+- **Test-only wrinkle:** `ZZ-TEST-01` is deleted from the registry but still listed by discovery until the backend restarts (in-memory `last_known`).
