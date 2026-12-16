@@ -41,7 +41,7 @@ Docs and brand assets only; no app, backend or firmware code changed.
 **Brand**
 - New logos copied into the repo: `assets/brand/twinlab/` (the 2026-12 Geist pack: 13 SVG + 13 PNG + `twinlab-tokens.json`) and `assets/brand/omnitex/` (logo, wordmark light/dark, app icon: SVG + PNG). Source: the `OmniteX/Theme` brand folder.
 - Deleted the old logos (`assets/TwinLab_*.png`, `assets/OmniteX_*.png`, 7 files) and the old README banner (`assets/banner.svg/.png`). `folder-map.*` (the stack diagram) and `OmniteX_Brand_Guidelines_v1.docx` were kept; `PRODUCT.md` now says the docx predates the new logo and the tokens file wins.
-- README header and footer use `<picture>` so GitHub shows the dark-theme lockup/wordmark in dark mode. Rendered and checked in both colour schemes.
+- README header and footer are plain `<img>` tags pointing at two pre-rendered PNG cards in `assets/brand/readme/` (logo on an off-white rounded card, readable on both GitHub themes). A first version used `<picture>` with light/dark SVGs; it rendered on github.com, but a previewer that drops `<picture>` or SVG showed no logo, so it was replaced. Checked on the live page in light and dark.
 
 **Docs fixed**
 - `README.md`: new logo header + footer, removed the "Pro · Edu" wordmark block (Edu is parked), Phase badge, `D:\TwinLab_v2` paths, first-time setup (venv on an explicit Python 3.12, `npm ci`, `seed_nfl.py`), "empty dashboard" and "all grey" notes, roadmap through Phase 24 (Phase 22 shown as code-done / on-device check pending), repo table (`seed_nfl.py`, `assets/brand/`, `PRODUCT.md`, `DESIGN.md`).
