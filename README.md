@@ -295,6 +295,7 @@ the LAN IP with `http://` and `:8000`. Test from the phone's browser:
 | 22 | [phase-22.md](./phase/phase-22.md) | Reliability & performance — non-blocking Influx/Groq, services survive a broker restart, polling pauses when hidden | ⬜ code done · on-device check pending |
 | 23 | [phase-23.md](./phase/phase-23.md) | Dashboard audit fixes — no false "all clear", readable machine names, 44 px phone targets, cold-storage status flapping | ✅ |
 | 24 | [phase-24.md](./phase/phase-24.md) | Docs refresh + new TwinLab / OmniteX logos (`assets/brand/`) | ✅ |
+| 25 | [phase-25.md](./phase/phase-25.md) | Android list-scroll crash fix (non-reusable SceneView); memory growth per screen change still open |
 
 ---
 

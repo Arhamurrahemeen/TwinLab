@@ -1,9 +1,6 @@
 package com.omnitex.twinlab.ui.twin
 
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -15,7 +12,6 @@ import com.google.android.filament.Skybox
 import com.omnitex.twinlab.data.Device
 import com.omnitex.twinlab.domain.Status
 import com.omnitex.twinlab.domain.TwinParts
-import io.github.sceneview.Scene
 import io.github.sceneview.loaders.ModelLoader
 import io.github.sceneview.math.Position
 import io.github.sceneview.node.ModelNode
@@ -37,7 +33,6 @@ private val DANGER = rgb(DANGER_RGB)
 private val CHECK = rgb(CHECK_RGB)
 private val SELECT = rgb(SELECT_RGB)
 private val NONE = rgb(0)
-private val mainHandler = Handler(Looper.getMainLooper())
 
 /**
  * Live 3D twin of one machine, loaded from assets/models/<kind>.glb
@@ -96,21 +91,16 @@ fun Twin3D(
             else if (dyed.isNotEmpty()) node.dye(engine, dyed)
         }
     }
-    // ModelLoader keeps every asset it creates until the loader dies (app lifetime), so each
-    // re-dye/grey leaked a whole glTF asset. Free the replaced one. Posted, not inline: onDispose
-    // runs before Scene swaps its child nodes, and the old entities must leave the scene first.
-    DisposableEffect(modelNode) {
-        onDispose {
-            mainHandler.post {
-                runCatching { modelNode.destroy() }
-                runCatching { modelLoader.destroyModel(modelNode.modelInstance.asset) }
-            }
-        }
-    }
+    // KNOWN LEAK, on purpose (Phase 25): ModelLoader keeps every asset it creates until the loader dies (app
+    // lifetime), so each re-dye/grey and each row scrolled back into view leaves one small glTF asset (56-172 KB
+    // file) behind. Do NOT free them with modelLoader.destroyModel(): on a realme RMX3830 (Android 15) every
+    // variant tried crashed natively in libgltfio-jni.so (SIGSEGV, fault addr 0x2a8) within 1-6 list-scroll
+    // cycles: Phase 22's modelNode.destroy()+destroyModel in onDispose, destroyModel alone, and destroyModel after
+    // the SceneView was released. A symbolized native trace is needed before trying again.
     val animating = remember(modelNode) { BooleanArray(1) }
     val parts = remember(modelNode) { modelNode.partEntities() }
 
-    Scene(
+    NonReusableScene(
         modifier = modifier,
         engine = engine,
         modelLoader = modelLoader,
