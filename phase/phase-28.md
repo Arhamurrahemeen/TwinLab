@@ -41,7 +41,7 @@ cd frontend; npm run dev        # http://localhost:5173/#/plant
 **Deviations / gotchas**
 - `hallBounds` has a 14 x 10 m minimum (the plan said footprint + 3 m only): a one-machine plant was cropped and the tank prop filled the frame.
 - Camera distance factor 1.1 (the mockup-derived 1.3 left the hall small).
-- The simulator was not running when this phase started (only ingestion), so all machines showed NO SIGNAL until it was started.
+- The already-running simulator only picks up newly registered machines on its registry refresh timer, so the NK machines showed NO SIGNAL for a short while after seeding. I mistook that for a stopped simulator and started a second one, which double-published every simulated machine for roughly 12 minutes before I stopped it; ignore that window if the twin engine is trained on this machine's recent data (retrain on a clean window).
 - Navigating to the same hash URL does not reload the page: Vite did not hot-apply stage changes, a manual reload was needed during checks.
 
 **Deferred**
