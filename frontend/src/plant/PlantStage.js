@@ -214,7 +214,7 @@ export function mountPlantStage(el, { theme, tagsEl, onPick, onStatus }) {
     const b = hallBounds(placed)
     buildRoom(b); buildPipes(placed)
     const w = b.maxX - b.minX, d = b.maxZ - b.minZ
-    dist0 = Math.max(w, d * 1.5) * 1.3; orb.dist = dist0
+    dist0 = Math.max(w, d * 1.5) * 1.1; orb.dist = dist0
     target.set((b.minX + b.maxX) / 2 + w * 0.08, 0.7, (b.minZ + b.maxZ) / 2)
     resize(); paintTags()
     const missing = keys.some((k) => !loaded[k])

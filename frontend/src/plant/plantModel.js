@@ -43,11 +43,15 @@ export function placeMachines(rows) {
   return placed
 }
 
-/** Footprint of the placed machines plus a 3 m margin: sizes the floor, the wall and the camera framing. */
+/** Footprint of the placed machines plus a 3 m margin, never smaller than 14 x 10 m (a one-machine plant still gets a room):
+ *  sizes the floor, the wall and the camera framing. */
 export function hallBounds(placed) {
-  if (!placed?.length) return { minX: -6, maxX: 6, minZ: -6, maxZ: 6 }
-  const xs = placed.map((p) => p.x), zs = placed.map((p) => p.z), M = 3
-  return { minX: Math.min(...xs) - M, maxX: Math.max(...xs) + M, minZ: Math.min(...zs) - M, maxZ: Math.max(...zs) + M }
+  const MIN_W = 14, MIN_D = 10, M = 3
+  if (!placed?.length) return { minX: -MIN_W / 2, maxX: MIN_W / 2, minZ: -MIN_D / 2, maxZ: MIN_D / 2 }
+  const xs = placed.map((p) => p.x), zs = placed.map((p) => p.z)
+  let minX = Math.min(...xs) - M, maxX = Math.max(...xs) + M, minZ = Math.min(...zs) - M, maxZ = Math.max(...zs) + M
+  const padX = Math.max(0, MIN_W - (maxX - minX)) / 2, padZ = Math.max(0, MIN_D - (maxZ - minZ)) / 2
+  return { minX: minX - padX, maxX: maxX + padX, minZ: minZ - padZ, maxZ: maxZ + padZ }
 }
 
 /** Segments { x1, z1, x2, z2 }: a header run along the back wall plus one drop from it to each machine's centre. */
