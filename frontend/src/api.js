@@ -48,3 +48,18 @@ export async function trainEngine(deviceId, minutes = 30) {
   if (!res.ok) throw new Error(`POST engine/train → ${res.status}`)
   return res.json()
 }
+
+// Phase 27: console fault strip. The sim endpoint replaces the whole doc on PUT, so read, merge one injector, write back.
+// Same injector shape and timing as sim-control/src/components/DeviceControl.jsx (60 s ramp, held 10 min).
+export const getSim = (deviceId, signal) => _get(`/sim/${encodeURIComponent(deviceId)}`, signal)
+
+export async function setFault(deviceId, name, on) {
+  const doc = await getSim(deviceId)
+  const now = Date.now()
+  doc.inject = { ...(doc.inject ?? {}), [name]: on ? { active: true, since_ts: now, until_ts: now + 600_000, ramp_s: 60 } : { active: false, until_ts: 0 } }
+  const res = await fetch(`${BASE}/sim/${encodeURIComponent(deviceId)}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc),
+  })
+  if (!res.ok) throw new Error(`PUT sim → ${res.status}`)
+  return res.json()
+}
