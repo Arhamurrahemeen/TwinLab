@@ -120,3 +120,16 @@
 .cpin--none { border-style: dotted; color: var(--ink2); }
 
 @media (prefers-reduced-motion: reduce) { .console * { animation: none !important; transition: none !important; } }
+
+/* CWRU tab */
+.c-cwru { position: absolute; z-index: 2; left: 50%; top: 96px; transform: translateX(-50%); width: min(820px, calc(100% - 40px)); background: var(--panel); border: 1px solid var(--rule2); }
+.cw { padding: 22px 26px 24px; }
+.cw-h { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+.cw-sub { margin: 0 0 22px; color: var(--ink2); font-size: 13px; }
+.cw-row { display: grid; grid-template-columns: 210px 1fr 56px; align-items: center; gap: 14px; margin-bottom: 14px; }
+.cw-lab b { display: block; font-size: 14px; } .cw-lab small { color: var(--ink3); font-size: 11px; font-weight: 600; }
+.cw-track { height: 22px; background: var(--bg); border: 1px solid var(--rule); } .cw-fill { display: block; height: 100%; }
+.cw-fill.is-eng { background: var(--acc); } .cw-fill.is-ref { background: repeating-linear-gradient(135deg, var(--ink3) 0 5px, transparent 5px 10px); } .cw-fill.is-base { background: var(--ink3); }
+.cw-val { font-size: 18px; font-weight: 700; text-align: right; }
+.cw-limit { margin: 22px 0 0; padding: 12px 14px; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.5; }
+.cw-msg { margin: 0; padding: 24px; color: var(--ink2); }

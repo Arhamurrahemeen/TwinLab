@@ -4,6 +4,7 @@ import { setFault } from '../api'
 import { mountConsoleStage } from './ConsoleStage'
 import { modelKeyFor, PART_FOR, SENSOR_LABEL, bandOf, fmtSigma } from './consoleModel'
 import TrendChart from './TrendChart'
+import CwruTab from './CwruTab'
 import './console.css'
 
 // Status as word + icon + pattern (never colour alone). Keys follow the backend verdict: ok | check | danger | no_signal.
@@ -40,6 +41,7 @@ export default function Console({ id }) {
   const { health, twin, engine, error, training, train } = useConsoleData(id)
   const [theme, setTheme] = useState(() => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'))
   const [sel, setSel] = useState(null)
+  const [tab, setTab] = useState('live')
   const [stageMsg, setStageMsg] = useState(null)
   const [note, setNote] = useState(null)
   const [fault, setFaultState] = useState({ busy: false, on: null, err: null })
@@ -67,7 +69,7 @@ export default function Console({ id }) {
 
   // 3D stage: one per model, disposed on change and on leaving the screen
   useEffect(() => {
-    if (!modelKey || !stageEl.current) return undefined
+    if (tab !== 'live' || !modelKey || !stageEl.current) return undefined
     setStageMsg(null)
     stage.current = mountConsoleStage(stageEl.current, {
       modelKey, theme, pinsEl: pinsEl.current,
@@ -76,7 +78,7 @@ export default function Console({ id }) {
     })
     return () => { stage.current?.dispose(); stage.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modelKey])
+  }, [modelKey, tab])
   useEffect(() => { stage.current?.setTheme(theme) }, [theme])
 
   useEffect(() => {
@@ -113,7 +115,7 @@ export default function Console({ id }) {
         <div className="c-stage" ref={stageEl} aria-label={`3D twin of ${health?.name ?? id}`} />
         <div className="c-pins" ref={pinsEl} />
         {!health && !error && <p className="c-msg">Loading machine…</p>}
-        {health && !modelKey && <p className="c-msg">No 3D model for this machine type. The readings still work.</p>}
+        {tab === 'live' && health && !modelKey && <p className="c-msg">No 3D model for this machine type. The readings still work.</p>}
         {stageMsg && <p className="c-msg">{stageMsg}</p>}
       </div>
 
@@ -126,12 +128,18 @@ export default function Console({ id }) {
         {h && <Chip status={status} big />}
         {error && <span className="c-warn" role="status">Connection lost, retrying…</span>}
         <span className="c-grow" />
+        <div className="c-seg" role="group" aria-label="View">
+          <button aria-pressed={tab === 'live'} onClick={() => setTab('live')}>Live</button>
+          <button aria-pressed={tab === 'cwru'} onClick={() => setTab('cwru')}>CWRU benchmark</button>
+        </div>
         <div className="c-seg" role="group" aria-label="Theme">
           <button aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>Dark</button>
           <button aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>Light</button>
         </div>
       </header>
 
+      {tab === 'cwru' ? <section className="c-cwru" aria-label="CWRU benchmark"><CwruTab /></section> : (
+        <>
       <section className="c-panel c-left" aria-label="Sensors">
         <h2 className="c-ph">Sensors</h2>
         <div className="c-tiles">
@@ -189,6 +197,8 @@ export default function Console({ id }) {
           <span className="c-key"><i className="k-meas" />measured<i className="k-exp" />twin expects</span></h2>
         <div className="c-chart"><TrendChart rows={twin?.history} sensor={selected} flaggedAt={m.flaggedAt} alertAt={m.alertAt} limit={limit} /></div>
       </section>
+        </>
+      )}
     </main>
   )
 }
