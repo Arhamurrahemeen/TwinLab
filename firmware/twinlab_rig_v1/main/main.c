@@ -43,6 +43,8 @@
 #define RIG_WIFI 0
 #endif
 
+#include "vibfeat.h"
+
 #define PIN_SDA   21
 #define PIN_SCL   22
 #define MPU_ADDR  0x68     // AD0 low or open
@@ -90,8 +92,8 @@ static esp_err_t mpu_init(void) {
 }
 
 // One window: vibration RMS and peak in g (gravity removed), mean_g = size of the steady part.
+static int16_t g_win[SAMPLES][3];   // file scope: vibfeat_compute() reads the same window after the tach is read
 static esp_err_t mpu_window(float *rms, float *peak, float *mean_g) {
-    static int16_t s[SAMPLES][3];
     float mean[3] = {0};
     int64_t next = esp_timer_get_time();
     for (int i = 0; i < SAMPLES; i++) {
@@ -99,8 +101,8 @@ static esp_err_t mpu_window(float *rms, float *peak, float *mean_g) {
         esp_err_t e = i2c_master_transmit_receive(mpu, &reg, 1, b, 6, 20);
         if (e != ESP_OK) return e;
         for (int a = 0; a < 3; a++) {
-            s[i][a] = (int16_t)((b[2 * a] << 8) | b[2 * a + 1]);
-            mean[a] += s[i][a];
+            g_win[i][a] = (int16_t)((b[2 * a] << 8) | b[2 * a + 1]);
+            mean[a] += g_win[i][a];
         }
         next += SAMPLE_US;
         int64_t wait = next - esp_timer_get_time();
@@ -111,7 +113,7 @@ static esp_err_t mpu_window(float *rms, float *peak, float *mean_g) {
     float sum = 0, max = 0;
     for (int i = 0; i < SAMPLES; i++) {
         float sq = 0;
-        for (int a = 0; a < 3; a++) { float d = s[i][a] - mean[a]; sq += d * d; }
+        for (int a = 0; a < 3; a++) { float d = g_win[i][a] - mean[a]; sq += d * d; }
         sum += sq;
         if (sq > max) max = sq;
     }
@@ -317,10 +319,15 @@ static void pub_reading(const char *sensor, float value, const char *unit) {
     snprintf(topic, sizeof topic, "twinlab/device/%s/sensor/%s", g_device_id, sensor);
     long long ts = epoch_ms();
     if (ts < 1700000000000LL)   // clock not NTP-synced yet (still 1970): let ingestion stamp it (ingestion.py falls back to server time)
-        snprintf(payload, sizeof payload, "{\"value\":%.3f,\"unit\":\"%s\"}", value, unit);
+        snprintf(payload, sizeof payload, "{\"value\":%.5f,\"unit\":\"%s\"}", value, unit);
     else
-        snprintf(payload, sizeof payload, "{\"value\":%.3f,\"unit\":\"%s\",\"ts\":%lld}", value, unit, ts);
+        snprintf(payload, sizeof payload, "{\"value\":%.5f,\"unit\":\"%s\",\"ts\":%lld}", value, unit, ts);
     mqtt_publish(topic, payload);
+}
+
+// Feature sensors can be NaN (no rpm yet, harmonic above Nyquist): publish only real numbers.
+static void pub_feature(const char *sensor, float value, const char *unit) {
+    if (isfinite(value)) pub_reading(sensor, value, unit);
 }
 
 void app_main(void) {
@@ -368,8 +375,18 @@ void app_main(void) {
             i2c_master_bus_reset(bus);
             mpu_init();
         } else {
-            printf("Vib RMS %.3f g | Peak %.3f g", rms, peak);
+            vibfeat_t vf;
+            vibfeat_compute(g_win, SAMPLES, LSB_PER_G, 1000000.0f / SAMPLE_US, rpm, &vf);
+            printf("Vib RMS %.3f g | Peak %.3f g | Crest %.2f | Kurt %.2f | 1x %.4f | 2x %.4f | 3x %.4f | Res %.3f",
+                   rms, peak, vf.crest, vf.kurtosis, vf.a1x, vf.a2x, vf.a3x, vf.resid_frac);
             pub_reading("vibration", rms, "g");
+            pub_feature("vib_peak", vf.peak, "g");
+            pub_feature("vib_crest", vf.crest, "");
+            pub_feature("vib_kurtosis", vf.kurtosis, "");
+            pub_feature("vib_1x", vf.a1x, "g");
+            pub_feature("vib_2x", vf.a2x, "g");
+            pub_feature("vib_3x", vf.a3x, "g");
+            pub_feature("vib_resid", vf.resid_frac, "");
         }
 
         e = sht_read(&t, &rh);

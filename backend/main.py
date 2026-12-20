@@ -19,6 +19,7 @@ from db.mongo import close_mongo, connect_mongo, get_db, ping as ping_mongo
 from routers import devices, readings, ws, chat, rul, sim as sim_router
 from routers import alerts as alerts_router
 from routers import fleet as fleet_router
+from routers import engine as engine_router
 from routers import push as push_router
 from routers.ws import manager
 
@@ -194,6 +195,7 @@ app.include_router(devices.router,       prefix="/devices", tags=["devices"])
 app.include_router(readings.router,      prefix="/devices", tags=["readings"])
 app.include_router(alerts_router.router, prefix="/devices", tags=["alerts"])
 app.include_router(rul.router,           prefix="/devices", tags=["rul"])
+app.include_router(engine_router.router, prefix="/devices", tags=["engine"])   # Phase 26: FYDP twin + engine (read-only; no alerts)
 app.include_router(sim_router.router,    prefix="/sim",     tags=["sim-control"])
 app.include_router(chat.router,          tags=["chat"])
 app.include_router(ws.router,            tags=["websocket"])

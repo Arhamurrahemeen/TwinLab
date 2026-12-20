@@ -8,6 +8,13 @@ const INJECTORS = [
   { key: "overload",   label: "Inject Overload",      icon: "⚡" },
   { key: "offline",    label: "Drop Connectivity",    icon: "📡" },
 ]
+// Ramped vibration faults (FYDP twin + engine). Only offered on machines that publish vibration features.
+const RAMP_S = 60
+const FAULT_INJECTORS = [
+  { key: "imbalance",    label: "Imbalance",    icon: "⚖" },
+  { key: "looseness",    label: "Looseness",    icon: "🔩" },
+  { key: "bearing_wear", label: "Bearing wear", icon: "⚙" },
+]
 
 export default function DeviceControl({ device }) {
   const [ctrl, setCtrl]   = useState(device.sim_control)
@@ -66,7 +73,9 @@ export default function DeviceControl({ device }) {
   const activateInjector = (key) => {
     update({
       inject: {
-        [key]: { active: true, until_ts: Date.now() + INJECT_DURATION_MS },
+        [key]: FAULT_INJECTORS.some(f => f.key === key)
+          ? { active: true, since_ts: Date.now(), until_ts: Date.now() + INJECT_DURATION_MS * 5, ramp_s: RAMP_S }
+          : { active: true, until_ts: Date.now() + INJECT_DURATION_MS },
       },
     })
   }
@@ -138,7 +147,7 @@ export default function DeviceControl({ device }) {
 
       {/* Injector buttons */}
       <div className="injectors">
-        {INJECTORS.map(({ key, label, icon }) => {
+        {[...INJECTORS, ...(device.sensors?.includes("vib_1x") ? FAULT_INJECTORS : [])].map(({ key, label, icon }) => {
           const secs = remaining(key)
           const active = secs !== null
           return (

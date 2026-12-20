@@ -58,7 +58,9 @@ DEVICES = [
         "device_id": "NFL-SITE-COMP-02",
         "name": "NFL SITE Karachi — Air Compressor 2",
         "location": "SITE Karachi Plant",
-        "sensors": ["load_current", "temperature", "accel_x", "accel_y", "accel_z"],
+        "sensors": ["load_current", "temperature", "accel_x", "accel_y", "accel_z",
+                    # Phase 26: simulated vibration features (FYDP twin + engine demo machine)
+                    "vibration", "vib_peak", "vib_crest", "vib_kurtosis", "vib_1x", "vib_2x", "vib_3x", "vib_resid"],
         "description": None,
         "source": "simulator",
         "thresholds": {

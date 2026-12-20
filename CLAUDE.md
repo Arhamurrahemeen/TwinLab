@@ -41,7 +41,7 @@
 | Sim control | Separate **Vite** mini-app, same FastAPI backend |
 | Deploy | Docker Compose (dev) · public URLs `api.omnitex.app` + `twinlab.omnitex.app` via **Cloudflare Tunnel** (`docs/cloudflare-tunnel.md`) |
 
-**AI policy:** Groq is the only LLM. **Gemini is not used** (rate limits). **Isolation Forest is parked** for the MVP — alerting is threshold + fuel-theft rule. RUL stays **rule-based** (no trained LSTM).
+**AI policy:** Groq is the only LLM. **Gemini is not used** (rate limits). **Isolation Forest stays out of the alert path** — alerting is threshold + fuel-theft rule. It is allowed only inside `backend/engine/` (the FYDP twin + unsupervised engine, Phase 26), which never creates an alert or a push. RUL stays **rule-based** for the app (no trained LSTM); the engine's time-to-F is a labelled trend extrapolation.
 
 **Alert transport:** FCM push only (Phase 14). `firebase-admin` in `requirements.txt`; `FCM_CREDENTIALS_FILE` in `backend/.env` points at the service-account JSON (`backend/fcm-service-account.json`, gitignored). No Twilio — do not reintroduce it.
 
@@ -132,13 +132,13 @@ This contract is the seam that makes the system **source-agnostic**: simulator a
 
 - Don't refactor flat Phase-1 scripts into classes / add DI.
 - Don't swap locked tech (InfluxDB, Mosquitto, MongoDB, FastAPI, Docker Compose).
-- Don't reintroduce **Gemini** or wire **Isolation Forest** into the alert path — both are out for the MVP.
+- Don't reintroduce **Gemini** or wire **Isolation Forest** into the alert path. (Phase 26 adds it as a separate, read-only engine in `backend/engine/`; keep it there.)
 - Don't reintroduce **Twilio / WhatsApp sending** — the alert transport is FCM push (`backend/push.py`) as of Phase 14. `whatsapp.py` is deleted.
 - Don't add **role-based alert routing** to the app — v1 broadcasts every alert to every registered token; owner/maintenance/vendor routing is an explicit v2 feature.
 - Don't pull the Android app into a multi-module build, add Hilt, or add instrumented/Compose-UI tests — single module, manual `AppContainer` DI, JVM unit tests only.
 - Don't add MQTT broker auth yet (anonymous is intentional through the MVP).
 - Don't add Kubernetes / Helm / Terraform.
-- Don't write a test suite yet.
+- Don't write a broad test suite. Unit tests are allowed for `backend/engine/` and the simulator feature layer (`tests/`, `pytest`); flat scripts stay untested.
 - Don't rename the GitHub repo again — it breaks remotes and links. The product name in code/UI strings is "TwinLab".
 - Don't commit `backend/.env` or firmware `main/secrets.h` (both gitignored, both hold credentials).
 - Don't change the MQTT topic contract.
@@ -215,6 +215,7 @@ History: `phase-1..4` = original build (done). v2 rebuild continues as **phase-5
 | 23 | `phase/phase-23.md` | Dashboard audit fixes: no false "all clear" before alerts load, machine names wrap to two lines instead of the identical "NFL …" cut-off, Add tile fills the odd grid cell, 44 px phone touch targets; cold-storage seed baselines moved mid-band (they flapped OK<->CHECK). | ✅ |
 | 24 | `phase/phase-24.md` | Docs refresh + new brand: README / CLAUDE.md / PRODUCT / DESIGN / tunnel guide brought in line with Phases 20-23; TwinLab "2026-12 Geist" + OmniteX logos in `assets/brand/`, old logos and banner deleted. Docs only. | ✅ |
 | 25 | `phase/phase-25.md` | Android crash fix: SceneView's `Scene` reuses scrolled-off views whose Filament objects were freed, so scrolling the machine list crashed. `NonReusableScene.kt` (a copy without the reuse flag) fixes it; verified on a realme RMX3830. Phase 22's asset-freeing cleanup removed (it crashes natively in `libgltfio`), so a small per-model leak returns. Native heap growth per screen change found, not fixed. | ⬜ crash fixed; memory growth open |
+| 26 | `phase/phase-26.md` | FYDP O3 + O4: per-asset digital twin (expected vibration/temperature at the operating point) + unsupervised engine (features -> Isolation Forest -> health index, P-point, time-to-F) in `backend/engine/`; simulator fault injectors, rig firmware features, web "Twin and health" panel, CWRU benchmark script. Separate from the threshold alert path. | ⬜ code + sim evaluation done; CWRU numbers, live sim E2E and rig flash still pending |
 
 Update the Status column (⬜ → ✅) as each phase's "Actually achieved" is written. Use ⏸ for phases explicitly deferred (scope moved elsewhere or postponed to a later cycle).
 

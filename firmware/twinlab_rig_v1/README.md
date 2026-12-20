@@ -14,6 +14,16 @@ turn the knob and the twin's RPM and vibration change live.
 | `vibration` | g | RMS of the accel magnitude, gravity removed, 512 samples at 500 Hz (±4 g) |
 | `temperature` | C | SHT31 (CRC-checked) |
 | `humidity` | % | SHT31 |
+| `vib_peak` | g | peak of the 3-axis deviation vector in the window |
+| `vib_crest` | - | peak / RMS |
+| `vib_kurtosis` | - | 4th-moment shape (impacting, looseness, wear) |
+| `vib_1x`, `vib_2x`, `vib_3x` | g | vibration amplitude at 1x / 2x / 3x the tach speed (skipped when rpm is 0 or the harmonic is above 0.95 x Nyquist = 237 Hz) |
+| `vib_resid` | - | share of vibration energy *not* in the 1x-3x bands |
+
+The `vib_*` window features (Phase 26, `main/vibfeat.h`) feed the FYDP twin + engine on the laptop
+(`backend/engine/`). `vibfeat.h` is header-only C with no ESP-IDF dependency; `tests/engine/test_firmware_vibfeat.py`
+compiles it on the host and checks it against the Python reference. At 500 Hz sampling they see imbalance and
+looseness, **not** early bearing defects (those live in the kHz band).
 
 The device ID comes from the MAC (`TL-xxxxxx`), as on the node. Every window also prints
 one serial line:
@@ -21,6 +31,8 @@ one serial line:
 ```
 [TL-B49244] RPM 600 | Vib RMS 0.012 g | Peak 0.035 g | Temp 27.40 C | RH 55.2 %
 ```
+
+Firmware from Phase 26 on also prints `| Crest 3.25 | Kurt 3.10 | 1x 0.0500 | 2x 0.0100 | 3x nan | Res 0.190` after `Peak` (`nan` = not available this window). `serial_bridge.py` parses both formats.
 
 ## Two modes: `RIG_WIFI` in `main/main.c`
 

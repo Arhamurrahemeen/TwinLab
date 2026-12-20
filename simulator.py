@@ -33,6 +33,64 @@ def _injector_active(ctrl: dict, name: str) -> bool:
     return bool(inj.get("active")) and int(inj.get("until_ts", 0)) > now_ms
 
 
+# ── Phase 26: feature-level vibration (FYDP twin + engine) ───────────────────────────────────────
+# Sensor name -> unit for the window features a feature-enabled simulated machine publishes.
+# Same names as backend/engine/features.py FEATURE_SENSORS ("vibration" is the RMS).
+FEATURE_SENSOR_UNITS = {
+    "vibration": "g", "vib_peak": "g", "vib_crest": "", "vib_kurtosis": "",
+    "vib_1x": "g", "vib_2x": "g", "vib_3x": "g", "vib_resid": "",
+}
+_FEATURE_KEYS = {"vibration": "rms", "vib_peak": "peak", "vib_crest": "crest", "vib_kurtosis": "kurtosis",
+                 "vib_1x": "a1x", "vib_2x": "a2x", "vib_3x": "a3x", "vib_resid": "resid_frac"}
+REF_LOAD_A  = 18.0    # load at which the base "vibration" slider value is the healthy RMS
+LOAD_EXP    = 1.2     # healthy RMS ~ load^1.2 (the twin learns this from healthy data)
+FAULT_NAMES = ("imbalance", "looseness", "bearing_wear")
+
+
+def ramp(ctrl: dict, name: str, now_ms: int) -> float:
+    """0..1 severity of a ramped fault injector: 0 if inactive/expired, rises linearly over ramp_s from since_ts."""
+    inj = ctrl.get("inject", {}).get(name, {})
+    if not inj.get("active") or int(inj.get("until_ts", 0)) <= now_ms:
+        return 0.0
+    since = inj.get("since_ts")
+    if since is None:
+        return 1.0
+    ramp_s = max(float(inj.get("ramp_s", 60)), 1.0)
+    return max(0.0, min(1.0, (now_ms - int(since)) / (ramp_s * 1000.0)))
+
+
+def feature_values(load: float, ctrl: dict, now_ms: int) -> dict:
+    """One window of simulated vibration features {rms, peak, crest, kurtosis, a1x, a2x, a3x, resid_frac}.
+    SIMULATED: validates the pipeline, says nothing about accuracy on a real machine."""
+    base_vib = ctrl.get("base_values", {}).get("vibration", 0.05)
+    imb, loose, wear = (ramp(ctrl, n, now_ms) for n in FAULT_NAMES)
+
+    rms   = base_vib * (max(load, 0.1) / REF_LOAD_A) ** LOAD_EXP * math.exp(random.gauss(0, 0.03))
+    a1x   = 1.25 * rms * (1 + random.gauss(0, 0.03))
+    a2x   = 0.25 * rms * (1 + random.gauss(0, 0.05))
+    a3x   = 0.10 * rms * (1 + random.gauss(0, 0.05))
+    crest = 3.3 + random.gauss(0, 0.1)
+    kurt  = 3.0 + random.gauss(0, 0.1)
+    resid = 0.19 + random.gauss(0, 0.01)
+
+    if imb:      # added mass: 1x and overall level rise
+        rms *= 1 + 2.0 * imb
+        a1x *= 1 + 3.0 * imb
+    if loose:    # looseness: harmonics + impacting
+        rms *= 1 + 0.8 * loose
+        a2x *= 1 + 6.0 * loose
+        a3x *= 1 + 8.0 * loose
+        kurt += 2.5 * loose
+        resid += 0.10 * loose
+    if wear:     # bearing wear: impulsive broadband energy
+        rms *= 1 + 0.4 * wear
+        kurt += 5.0 * wear
+        crest += 2.0 * wear
+        resid += 0.35 * wear
+    return {"rms": rms, "peak": rms * crest, "crest": crest, "kurtosis": kurt,
+            "a1x": a1x, "a2x": a2x, "a3x": a3x, "resid_frac": min(resid, 0.95)}
+
+
 def _sensor_value(sensor: str, t: int) -> tuple:
     """Fallback for sensors not driven by sim_control (accel, gyro, etc.)."""
     if sensor == "accel_x":
@@ -78,6 +136,16 @@ def _compute_values(device_id: str, sensors: list, ctrl: dict, t: int) -> dict |
     if not gen_on and not theft:
         return None
 
+    # Operating load for this tick, shared by load_current and the vibration features so they stay consistent.
+    if not gen_on or theft:
+        load = random.uniform(0.0, 0.5)
+    elif overload:
+        load = 55.0 + random.uniform(0, 5)
+    else:
+        load = base.get("load_current", 18.0) + random.uniform(-2, 2)
+    now_ms = int(time.time() * 1000)
+    feat = feature_values(load, ctrl, now_ms) if "vib_1x" in sensors else None   # feature-enabled machines only
+
     values = {}
     for sensor in sensors:
 
@@ -102,14 +170,7 @@ def _compute_values(device_id: str, sensors: list, ctrl: dict, t: int) -> dict |
             values[sensor] = (round(_fuel_level[device_id], 2), "L")
 
         elif sensor == "load_current":
-            if not gen_on or theft:
-                val = round(random.uniform(0.0, 0.5), 2)
-            elif overload:
-                val = round(55.0 + random.uniform(0, 5), 2)
-            else:
-                base_lc = base.get("load_current", 18.0)
-                val     = round(base_lc + random.uniform(-2, 2), 2)
-            values[sensor] = (val, "A")
+            values[sensor] = (round(load, 2), "A")
 
         elif sensor == "temperature":
             if overheat:
@@ -122,6 +183,9 @@ def _compute_values(device_id: str, sensors: list, ctrl: dict, t: int) -> dict |
         elif sensor == "humidity":
             base_hum = base.get("humidity", 55.0)
             values[sensor] = (round(base_hum + random.uniform(-2, 2), 2), "%")
+
+        elif feat is not None and sensor in FEATURE_SENSOR_UNITS:
+            values[sensor] = (round(feat[_FEATURE_KEYS[sensor]], 5), FEATURE_SENSOR_UNITS[sensor])
 
         elif sensor == "vibration":
             # Same scale as the firmware: EMA of |accel| - 1g, in g (~0.0 idle, alert > 0.15)

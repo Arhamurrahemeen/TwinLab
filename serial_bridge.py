@@ -25,6 +25,14 @@ MQTT_PORT = 1883
 LINE_RE = re.compile(r"\[(?P<id>[\w\-]+)\] RPM (?P<rpm>[\d.]+)")
 FIELDS = [   # (regex, sensor, unit)
     (re.compile(r"Vib RMS (?P<v>[\d.]+) g"), "vibration", "g"),
+    # Phase 26 window features (rig firmware vibfeat.h). "nan" (no rpm yet / above Nyquist) never matches, so it is skipped.
+    (re.compile(r"Peak (?P<v>[\d.]+) g"), "vib_peak", "g"),
+    (re.compile(r"Crest (?P<v>[\d.]+)"), "vib_crest", ""),
+    (re.compile(r"Kurt (?P<v>[\d.]+)"), "vib_kurtosis", ""),
+    (re.compile(r"\b1x (?P<v>[\d.]+)"), "vib_1x", "g"),
+    (re.compile(r"\b2x (?P<v>[\d.]+)"), "vib_2x", "g"),
+    (re.compile(r"\b3x (?P<v>[\d.]+)"), "vib_3x", "g"),
+    (re.compile(r"Res (?P<v>[\d.]+)"), "vib_resid", ""),
     (re.compile(r"Temp (?P<v>-?[\d.]+) C"), "temperature", "C"),
     (re.compile(r"RH (?P<v>[\d.]+) %"), "humidity", "%"),
 ]
@@ -46,10 +54,15 @@ def parse(line):
 def selftest():
     dev, r = parse("[TL-B49244] RPM 600 | Vib RMS 0.012 g | Peak 0.035 g | Temp 27.40 C | RH 55.2 %")
     assert dev == "TL-B49244" and r == [("rpm", 600.0, "rpm"), ("vibration", 0.012, "g"),
-                                        ("temperature", 27.4, "C"), ("humidity", 55.2, "%")], r
+                                        ("vib_peak", 0.035, "g"), ("temperature", 27.4, "C"), ("humidity", 55.2, "%")], r
     dev, r = parse("[TL-B49244] RPM 0 | Vib: MPU6050 not reading (check 0x68 wiring) | Temp 28.4 C | RH 34.0 %")
     assert [s for s, _, _ in r] == ["rpm", "temperature", "humidity"], r
     assert parse("I (811) wifi_init: something") is None
+    # Phase 26 extended line: features published; nan harmonics skipped
+    dev, r = parse("[TL-B49244] RPM 1800 | Vib RMS 0.040 g | Peak 0.130 g | Crest 3.25 | Kurt 3.10 | 1x 0.0500 | 2x 0.0100 | 3x nan | Res 0.190 | Temp 27.40 C | RH 55.2 %")
+    d = {s: v for s, v, _ in r}
+    assert d["vib_peak"] == 0.13 and d["vib_crest"] == 3.25 and d["vib_1x"] == 0.05 and d["vib_resid"] == 0.19
+    assert "vib_3x" not in d and d["vibration"] == 0.04 and d["temperature"] == 27.4
 
 
 def main():

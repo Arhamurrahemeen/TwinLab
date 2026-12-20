@@ -38,3 +38,13 @@ export const getFleet = (signal) => _get('/fleet', signal)
 export const getHealth = (deviceId, signal) => _get(`/devices/${encodeURIComponent(deviceId)}/health`, signal)
 
 export const getFeed = (limit = 12, signal) => _get(`/alerts?limit=${limit}`, signal)
+
+// Phase 26: FYDP twin + engine (separate from the threshold verdict)
+export const getEngine = (deviceId, signal) => _get(`/devices/${encodeURIComponent(deviceId)}/engine`, signal)
+export const getTwin = (deviceId, signal) => _get(`/devices/${encodeURIComponent(deviceId)}/twin`, signal)
+
+export async function trainEngine(deviceId, minutes = 30) {
+  const res = await fetch(`${BASE}/devices/${encodeURIComponent(deviceId)}/engine/train?minutes=${minutes}`, { method: 'POST' })
+  if (!res.ok) throw new Error(`POST engine/train → ${res.status}`)
+  return res.json()
+}

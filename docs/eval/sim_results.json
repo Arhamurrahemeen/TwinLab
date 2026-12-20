@@ -1,0 +1,28 @@
+{
+  "simulated": true,
+  "healthy_days": 7,
+  "train_windows": 7056,
+  "heldout_hours": 50.4,
+  "false_p_points": 0,
+  "false_alarms_per_week": 0.0,
+  "faults": {
+    "imbalance": {
+      "p_point_h": 0.37,
+      "severity_at_p_point": 0.06,
+      "rms_threshold_alarm_h": 3.47,
+      "lead_time_h": 3.1
+    },
+    "looseness": {
+      "p_point_h": 0.25,
+      "severity_at_p_point": 0.04,
+      "rms_threshold_alarm_h": null,
+      "lead_time_h": null
+    },
+    "bearing_wear": {
+      "p_point_h": 0.43,
+      "severity_at_p_point": 0.07,
+      "rms_threshold_alarm_h": null,
+      "lead_time_h": null
+    }
+  }
+}

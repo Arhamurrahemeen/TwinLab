@@ -11,7 +11,7 @@ router = APIRouter()
 
 _ID_RE = re.compile(r'^[\w\-]+$')
 
-INJECTORS = ("fuel_theft", "overheat", "overload", "offline")
+INJECTORS = ("fuel_theft", "overheat", "overload", "offline", "imbalance", "looseness", "bearing_wear")
 
 
 def _default_ctrl(device_id: str) -> dict:

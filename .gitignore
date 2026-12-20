@@ -59,3 +59,8 @@ logs/
 .vscode/
 .clangd
 ~$*
+
+# Phase 26 engine
+data/cwru/
+backend/engine_models/
+.superpowers/

@@ -9,6 +9,7 @@ import { kindFor, partFor } from '../twin/models'
 import TopBar from '../components/TopBar'
 import EditDevice from '../components/EditDevice'
 import TrendChart from '../components/TrendChart'
+import TwinHealth from '../components/TwinHealth'
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 
@@ -122,6 +123,8 @@ export default function MachineDetail({ id }) {
           </section>
 
           {sensor && <SensorHistory deviceId={id} sensor={sensor} live={messages} />}
+
+          <TwinHealth deviceId={id} sensors={d.sensors} />
 
           <table className={`sens ${stale ? 'sens--stale' : ''}`}>
             <thead><tr><th>Sensor</th><th>{stale ? `Last reading${lastAt ? ` (${lastAt})` : ''}` : 'Now'}</th><th>Limit</th><th>Status</th></tr></thead>

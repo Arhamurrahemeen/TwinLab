@@ -8,3 +8,7 @@ numpy
 groq
 firebase-admin
 pyserial
+scikit-learn
+scipy
+joblib
+pytest
