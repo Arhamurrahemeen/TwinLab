@@ -64,7 +64,7 @@
 .p-table td button { font-weight: 800; color: var(--ink); text-align: left; }
 .p-table td button:hover { text-decoration: underline; }
 .p-table tr.is-sel td { background: color-mix(in srgb, var(--acc) 12%, var(--panel)); }
-.p-table tr.is-sel td:first-child { box-shadow: inset 3px 0 0 var(--acc); }
+.p-table tr.is-sel { outline: 2px solid var(--acc); outline-offset: -2px; }
 
 /* status chips: icon + word + pattern */
 .pchip { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-size: 11px; letter-spacing: .06em; padding: 2px 7px 2px 5px; line-height: 1.35; white-space: nowrap; text-transform: none; }
