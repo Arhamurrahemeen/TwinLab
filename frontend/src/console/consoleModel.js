@@ -6,11 +6,12 @@ const MODEL_FOR = { motor: 'motor', pump: 'pump', compressor: 'compressor', gens
 /** asset_type from the device registry -> model file key, or null (no detailed model, e.g. cold_storage). */
 export const modelKeyFor = (assetType) => MODEL_FOR[String(assetType ?? '').toLowerCase()] ?? null
 
-/** sensor -> name of the `part_<name>` mesh that carries it (tint + selection). */
+/** sensor -> name of the `part_<name>` mesh that carries it (tint + selection). Pick a part you can see from the default camera
+ *  (the compressor's bearing_de is hidden behind its motor, so its vibration is shown on the housing = compressor head). */
 export const PART_FOR = {
   motor: { vibration: 'bearing_de', temperature: 'housing', load_current: 'terminal', humidity: 'housing' },
   pump: { vibration: 'bearing_de', temperature: 'casing', load_current: 'terminal', humidity: 'housing' },
-  compressor: { vibration: 'bearing_de', temperature: 'housing', load_current: 'terminal', humidity: 'housing' },
+  compressor: { vibration: 'housing', temperature: 'housing', load_current: 'terminal', humidity: 'housing' },
   genset: { vibration: 'housing', temperature: 'exhaust', load_current: 'terminal', fuel_level: 'base', humidity: 'housing' },
   chiller: { vibration: 'housing', temperature: 'coil', load_current: 'terminal', humidity: 'housing' },
 }
