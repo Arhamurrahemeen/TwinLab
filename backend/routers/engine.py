@@ -14,6 +14,7 @@ import threading
 import time
 from collections import deque
 
+import numpy as np
 from fastapi import APIRouter, HTTPException, Query
 
 import health
@@ -32,6 +33,18 @@ router = APIRouter()
 _SAFE_ID = re.compile(r"^[\w\-]+$")
 HISTORY_LEN = 120
 TRAIN_BUCKET_S = 2
+FIXED = "fixed"        # machine with no speed/load sensor: features-only engine + a baseline instead of a speed twin
+
+
+def operating_point(sensors: list, override: str | None = None) -> str | None:
+    """Which sensor is the operating point: rpm, else load current, else FIXED (a machine run at one speed).
+    `override` (the device's engine_u) forces FIXED, or picks rpm / load_current when that sensor is published, e.g. a rig
+    that shows an rpm reading on the dashboard whose tach is not trustworthy enough to model against."""
+    if override == FIXED and "vibration" in sensors: return FIXED
+    if override in ("rpm", "load_current") and override in sensors: return override
+    if "rpm" in sensors: return "rpm"
+    if "load_current" in sensors: return "load_current"
+    return FIXED if "vibration" in sensors else None
 
 _models: dict = {}     # {device_id: EngineModel | None}   None = looked, nothing saved
 _trackers: dict = {}   # {device_id: Tracker}
@@ -54,7 +67,7 @@ def _val(readings: dict, sensor: str):
 def row_from_last_known(readings: dict, u_name: str) -> dict:
     """One scoring row from the latest value of every sensor. Missing sensors are simply absent."""
     row = {feat: _val(readings, sensor) for sensor, feat in FEATURE_SENSORS.items()}
-    row["u"] = _val(readings, u_name)
+    row["u"] = 1.0 if u_name == FIXED else _val(readings, u_name)
     row["temp"] = _val(readings, "temperature")
     return row
 
@@ -92,6 +105,10 @@ def _assess_locked(device_id: str, model: EngineModel, readings: dict, last_rx: 
         return hit["result"]
     row = row_from_last_known(readings, model.meta["u_name"])
     a = model.assess(row)
+    b = model.meta.get("baseline")
+    if a["state"] == "ok" and b:                  # fixed-speed machine: the "twin" is the healthy baseline
+        a["expected"] = {"rms": b["rms"], "temp": None}
+        a["z_rms"] = (row["rms"] - b["rms"]) / b["sd"]
     if a["state"] != "ok":
         result = {"state": a["state"]}
     else:
@@ -150,9 +167,10 @@ async def twin_state(device_id: str):
 def rows_from_series(series: dict, u_name: str) -> list[dict]:
     """series = {sensor: {bucket_ts: value}} -> training rows. Only buckets that have the operating point and RMS."""
     rows = []
-    for ts in sorted(series.get(u_name, {})):
+    key = "vibration" if u_name == FIXED else u_name       # fixed mode: one row per vibration bucket
+    for ts in sorted(series.get(key, {})):
         row = {feat: series.get(sensor, {}).get(ts) for sensor, feat in FEATURE_SENSORS.items()}
-        row["u"] = series[u_name][ts]
+        row["u"] = 1.0 if u_name == FIXED else series[u_name][ts]
         row["temp"] = series.get("temperature", {}).get(ts)
         if row["rms"] is None or row["u"] is None:
             continue
@@ -184,10 +202,10 @@ async def train(device_id: str, minutes: int = Query(30, ge=5, le=1440)):
     _validate(device_id)
     device = await _device(device_id)
     sensors = device.get("sensors") or []
-    u_name = "rpm" if "rpm" in sensors else "load_current"
-    wanted = [s for s in {*FEATURE_SENSORS, u_name, "temperature"} if s in sensors]
-    if "vibration" not in wanted or u_name not in wanted:
-        return {"state": "not_enough_data", "reason": f"device needs 'vibration' and '{u_name}' sensors"}
+    u_name = operating_point(sensors, device.get("engine_u"))
+    if u_name is None:
+        return {"state": "not_enough_data", "reason": "device needs a 'vibration' sensor"}
+    wanted = [s for s in {*FEATURE_SENSORS, u_name, "temperature"} if s in sensors and s != FIXED]
     try:
         series = await run_blocking(_fetch_series, device_id, wanted, minutes)
     except Exception as e:
@@ -195,9 +213,13 @@ async def train(device_id: str, minutes: int = Query(30, ge=5, le=1440)):
         raise HTTPException(500, "InfluxDB query failed")
     rows = rows_from_series(series, u_name)
     try:
-        model = await run_blocking(EngineModel.train, rows, u_name, 0, None, _source_label(device))
+        model = await run_blocking(EngineModel.train, rows, u_name, 0, None, _source_label(device), u_name != FIXED)
     except NotEnoughData as e:
         return {"state": "not_enough_data", "n_rows": len(rows), "reason": str(e)}
+    if u_name == FIXED:        # no speed to model: remember the healthy RMS level and its scatter instead
+        rms = np.array([r["rms"] for r in rows], dtype=float)
+        med = float(np.median(rms))
+        model.meta["baseline"] = {"rms": med, "sd": max(1.4826 * float(np.median(np.abs(rms - med))), 0.03 * med)}
     await run_blocking(store.save, model, device_id)
     _models[device_id] = model
     _trackers.pop(device_id, None)

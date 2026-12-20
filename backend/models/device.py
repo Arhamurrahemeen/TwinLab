@@ -23,6 +23,7 @@ class DeviceCreate(BaseModel):
     run_hours_threshold: int = 500
     last_run_hours_update: Optional[datetime] = None
     contacts: list[dict] = []
+    engine_u: Optional[str] = None      # Phase 26: operating point the twin/engine uses: "rpm" | "load_current" | "fixed"; unset = auto
 
 
 class DeviceUpdate(BaseModel):
@@ -44,6 +45,7 @@ class DeviceUpdate(BaseModel):
     run_hours_threshold: Optional[int] = None
     last_run_hours_update: Optional[datetime] = None
     contacts: Optional[list[dict]] = None
+    engine_u: Optional[str] = None      # Phase 26: operating point the twin/engine uses: "rpm" | "load_current" | "fixed"; unset = auto
 
 
 class DeviceResponse(BaseModel):
@@ -66,5 +68,6 @@ class DeviceResponse(BaseModel):
     run_hours_threshold: int = 500
     last_run_hours_update: Optional[datetime] = None
     contacts: list[dict] = []
+    engine_u: Optional[str] = None      # Phase 26: operating point the twin/engine uses: "rpm" | "load_current" | "fixed"; unset = auto
     created_at: datetime
     updated_at: datetime

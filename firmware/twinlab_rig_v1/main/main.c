@@ -51,7 +51,7 @@
 #define SHT_ADDR  0x44     // 0x45 if the scan says so
 #define PIN_TACH  34
 
-#define TACH_SLOTS 1       // slots in your disc; 1 for a single flag
+#define TACH_SLOTS 4       // holes in the disc: 4 (drilled 2026-12-21); 1 for a single flag
 #define MAX_RPM    20000   // edges faster than this are treated as noise
 #define MIN_GAP_US (60000000LL / ((int64_t)MAX_RPM * TACH_SLOTS))
 
@@ -150,6 +150,7 @@ static esp_err_t sht_read(float *t, float *rh) {
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static uint32_t pulses;
 static int64_t last_edge_us;
+static uint32_t g_tach_pulses;   // edges counted in the last window (diagnostic)
 
 static void IRAM_ATTR on_pulse(void *arg) {
     int64_t now = esp_timer_get_time();
@@ -177,6 +178,7 @@ static float tach_rpm(void) {
 
     int64_t now = esp_timer_get_time();
     int64_t span = was_turning ? edge - prev_edge : now - prev_time;
+    g_tach_pulses = p;
     was_turning = p > 0;
     prev_edge = edge;
     prev_time = now;
@@ -377,6 +379,8 @@ void app_main(void) {
         } else {
             vibfeat_t vf;
             vibfeat_compute(g_win, SAMPLES, LSB_PER_G, 1000000.0f / SAMPLE_US, rpm, &vf);
+            float fd_share = 0, fdom = vibfeat_fdom(SAMPLES, 1000000.0f / SAMPLE_US, 5.0f, &fd_share);
+            printf("Tach p=%u | Fdom %.1f Hz = %.0f rpm (%.0f%%) | ", (unsigned)g_tach_pulses, fdom, fdom * 60.0f, fd_share * 100.0f);
             printf("Vib RMS %.3f g | Peak %.3f g | Crest %.2f | Kurt %.2f | 1x %.4f | 2x %.4f | 3x %.4f | Res %.3f",
                    rms, peak, vf.crest, vf.kurtosis, vf.a1x, vf.a2x, vf.a3x, vf.resid_frac);
             pub_reading("vibration", rms, "g");

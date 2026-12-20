@@ -21,9 +21,10 @@ const ttfText = (e) => {
   return `P-point reached. Estimated time to failure level: about ${h >= 1 ? `${h.toFixed(1)} h` : `${Math.max(1, Math.round(h * 60))} min`} (trend extrapolation).`
 }
 
-// Only machines that publish vibration plus an operating point (rpm or load current) can have a twin.
+// Any machine that publishes vibration can have a health index. With rpm or load current it also gets a speed twin;
+// without them it runs as a fixed-speed machine and the "twin" is its healthy baseline.
 export default function TwinHealth({ deviceId, sensors = [] }) {
-  const capable = sensors.includes('vibration') && (sensors.includes('rpm') || sensors.includes('load_current'))
+  const capable = sensors.includes('vibration')
   return capable ? <TwinHealthPanel deviceId={deviceId} /> : null
 }
 
@@ -85,7 +86,9 @@ function Ok({ e, twin }) {
               )}
             </tbody>
           </table>
-          <p className="p th__note">Expected is what this machine does when healthy at {vib.u_name === 'rpm' ? `${Math.round(vib.u)} rpm` : `${vib.u.toFixed(1)} A load`}. "σ" = healthy scatter.</p>
+          <p className="p th__note">{vib.u_name === 'fixed'
+                ? 'Expected is the healthy level at the speed this machine was trained at (no speed signal, so this is a baseline, not a speed model).'
+                : `Expected is what this machine does when healthy at ${vib.u_name === 'rpm' ? `${Math.round(vib.u)} rpm` : `${vib.u.toFixed(1)} A load`}.`} "σ" = healthy scatter.</p>
           <ExpectedChart history={vib.history} />
         </>
       )}

@@ -179,3 +179,80 @@ def test_training_query_samples_raw_values_not_means():
     import inspect
     src = inspect.getsource(er)
     assert "fn: last" in src and "fn: mean" not in src
+
+
+# ---- fixed-speed machines (no rpm / load sensor, e.g. the rig with no usable tach) ----
+FIXED_DEVICE = {"device_id": "TL-T1", "source": "hardware",
+                "sensors": ["vibration", "temperature", "vib_peak", "vib_crest", "vib_kurtosis"]}
+FIXED_KEYMAP = {"vibration": "rms", "vib_peak": "peak", "vib_crest": "crest", "vib_kurtosis": "kurtosis"}
+
+
+def _fixed_series(n=300, rms=0.40, seed=5):
+    rng = np.random.default_rng(seed)
+    series = {s: {} for s in FIXED_KEYMAP}
+    series["temperature"] = {}
+    for i in range(n):
+        v = rms * float(np.exp(rng.normal(0, 0.03)))
+        series["vibration"][1000 + 2 * i] = v
+        series["vib_peak"][1000 + 2 * i] = v * 1.5
+        series["vib_crest"][1000 + 2 * i] = 1.5 + float(rng.normal(0, 0.02))
+        series["vib_kurtosis"][1000 + 2 * i] = 1.0 + float(rng.normal(0, 0.02))
+        series["temperature"][1000 + 2 * i] = 24.7 + float(rng.normal(0, 0.1))
+    return series
+
+
+@pytest.fixture
+def fixed_client(client, monkeypatch):
+    monkeypatch.setattr(er, "get_db", lambda: FakeDb({"TL-T1": FIXED_DEVICE}))
+    return client
+
+
+def test_rows_from_series_fixed_mode_uses_constant_operating_point():
+    rows = er.rows_from_series(_fixed_series(5), er.FIXED)
+    assert len(rows) == 5 and all(r["u"] == 1.0 and r["rms"] > 0 for r in rows)
+
+
+def test_fixed_device_trains_without_rpm_or_load_sensor(fixed_client, monkeypatch):
+    monkeypatch.setattr(er, "_fetch_series", lambda *a: _fixed_series())
+    r = fixed_client.post("/devices/TL-T1/engine/train?minutes=30").json()
+    assert r["state"] == "trained" and r["meta"]["u_name"] == "fixed" and r["meta"]["uses_twin"] is False
+    assert r["meta"]["uses_temp"] is False                      # ambient temperature must not feed the model
+    assert r["meta"]["baseline"]["rms"] == pytest.approx(0.40, rel=0.05)
+
+
+def test_fixed_device_scores_healthy_and_fault(fixed_client, monkeypatch):
+    monkeypatch.setattr(er, "_fetch_series", lambda *a: _fixed_series())
+    fixed_client.post("/devices/TL-T1/engine/train?minutes=30")
+    health.last_known["TL-T1"] = readings(rpm=0.0, rms=0.40, vib_peak=0.6, vib_crest=1.5, vib_kurtosis=1.0)
+    ok = fixed_client.get("/devices/TL-T1/engine").json()
+    assert ok["state"] == "ok" and ok["p_point"] is False
+    t = fixed_client.get("/devices/TL-T1/twin").json()
+    assert t["u_name"] == "fixed" and t["expected"]["rms"] == pytest.approx(0.40, rel=0.05) and abs(t["z_rms"]) < 3
+    er._cache.clear(); er._trackers.clear()
+    health.last_known["TL-T1"] = readings(rpm=0.0, rms=0.80, vib_peak=1.2, vib_crest=1.5, vib_kurtosis=1.0)
+    bad = fixed_client.get("/devices/TL-T1/engine").json()
+    assert bad["hi"] < ok["hi"]
+    assert fixed_client.get("/devices/TL-T1/twin").json()["z_rms"] > 5
+
+
+def test_device_with_no_vibration_still_not_enough_data(client, monkeypatch):
+    monkeypatch.setattr(er, "get_db", lambda: FakeDb({"TL-T1": {**DEVICE, "sensors": ["temperature"]}}))
+    assert client.post("/devices/TL-T1/engine/train?minutes=30").json()["state"] == "not_enough_data"
+
+
+def test_engine_u_override_makes_fixed_mode_even_when_rpm_is_published(client, monkeypatch):
+    """The rig shows rpm on the dashboard but its tach is unusable: engine_u='fixed' keeps the engine off it."""
+    dev = {**DEVICE, "engine_u": "fixed"}                       # sensors include rpm
+    monkeypatch.setattr(er, "get_db", lambda: FakeDb({"TL-T1": dev}))
+    monkeypatch.setattr(er, "_fetch_series", lambda *a: _fixed_series())
+    r = client.post("/devices/TL-T1/engine/train?minutes=30").json()
+    assert r["state"] == "trained" and r["meta"]["u_name"] == "fixed"
+
+
+def test_operating_point_defaults_unchanged():
+    assert er.operating_point(["vibration", "rpm"]) == "rpm"
+    assert er.operating_point(["vibration", "load_current"]) == "load_current"
+    assert er.operating_point(["vibration"]) == "fixed"
+    assert er.operating_point(["vibration", "rpm"], "load_current") == "rpm"       # override must name a published sensor
+    assert er.operating_point(["vibration", "rpm"], "bogus") == "rpm"
+    assert er.operating_point(["temperature"]) is None

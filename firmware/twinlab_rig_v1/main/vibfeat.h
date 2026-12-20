@@ -102,4 +102,23 @@ static void vibfeat_compute(const int16_t (*s)[3], int n, float lsb_per_g, float
     o->resid_frac = (float)(r < 0 ? 0 : (r > 1 ? 1 : r));
 }
 
+/* Dominant vibration line between f_lo and 0.95*Nyquist, from the samples left in vf_xw by vibfeat_compute().
+ * Independent of the tach: for a shaft-driven vibration this is the running speed (rpm = 60 * f). Returns Hz, 0 if flat.
+ * *share = that bin's fraction of the total power in the scanned band (a clean single line is near 1). */
+static float vibfeat_fdom(int n, float fs, float f_lo, float *share) {
+    float df = fs / (float)n;
+    int k0 = (int)ceilf(f_lo / df), k1 = (int)(VF_NYQ_MARGIN * fs / 2.0f / df);
+    if (k0 < 1) k0 = 1;
+    if (k1 > n / 2) k1 = n / 2;
+    double sum = 0, best = 0; int kb = 0;
+    for (int k = k0; k <= k1; k++) {
+        float p = 0;
+        for (int a = 0; a < 3; a++) p += vf_goertzel(vf_xw[a], n, k);
+        sum += p;
+        if (p > best) { best = p; kb = k; }
+    }
+    if (share) *share = sum > 1e-18 ? (float)(best / sum) : 0.0f;
+    return kb ? kb * df : 0.0f;
+}
+
 #endif
