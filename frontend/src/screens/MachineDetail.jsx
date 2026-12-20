@@ -81,7 +81,7 @@ export default function MachineDetail({ id }) {
   return (
     <main className="screen">
       <TopBar live={connected || !error} />
-      <nav className="crumb" aria-label="Breadcrumb"><a href="#/">All machines</a><span aria-hidden="true">/</span><span>{d.name}</span></nav>
+      <nav className="crumb" aria-label="Breadcrumb"><a href="#/">All machines</a><span aria-hidden="true">/</span><span>{d.name}</span><a className="btn-s" style={{ marginLeft: 'auto' }} href={`#/console/${encodeURIComponent(d.device_id)}`}>Open console</a></nav>
       <div className="detail">
         <section className="stage" aria-label={`3D twin of ${d.name}`}>
           <div className="stage__meta">
