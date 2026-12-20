@@ -64,3 +64,7 @@ logs/
 data/cwru/
 backend/engine_models/
 .superpowers/
+
+# Phase 27 console: copied at dev/build time by frontend/scripts/copy-console-assets.mjs
+frontend/public/models-detailed/
+frontend/public/eval/

@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "console-assets": "node scripts/copy-console-assets.mjs",
+    "predev": "npm run console-assets",
     "dev": "vite",
+    "prebuild": "npm run console-assets",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",

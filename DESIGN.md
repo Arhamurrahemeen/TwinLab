@@ -293,3 +293,15 @@ White, 1px Hairline, 4px radius, 9px 11px; focus is a 2px Focus Blue outline wit
 - **Don't** round content corners; 4px is for controls.
 - **Don't** compute or override status in a client.
 - **Don't** present simulated data without its SIMULATED tag.
+
+---
+
+## Console variant (dark and light)
+
+Applies only to `frontend/src/console/` (the single-machine twin console, Phase 27). The Shade Card rules above still govern the fleet screens.
+
+- **Flat engineering look.** Square corners, solid panels with 1 px hairlines, a static grid background (160 px strong + 32 px fine lines). No blur, glow or box-shadow; the only motion is the DANGER throb, spin and shake, all off under `prefers-reduced-motion`.
+- **Two themes, one set of tokens.** Dark: bg `#0C1117`, panel `#121922`, rule `#2B3644`, ink `#EEF2F7`, accent `#4DA3FF`, ok `#27E08F`, caution `#FFC400`, danger `#FF3B2F`. Light: bg `#F3F5F8`, panel `#FFFFFF`, rule `#C8D0DB`, ink `#0E1624`, accent `#1F6FEB`, ok `#08A25F`, caution `#FFB800`, danger `#E5121B`. Initial theme follows `prefers-color-scheme`.
+- **Status is never colour alone.** DANGER solid red and throbbing, CHECK amber 135 degree hatch around a word window, OK outlined green, NO SIGNAL dotted grey; each with an icon and its word.
+- **The twin's bands are not the alert.** The part tint and sigma colour come from the twin's deviation (`>= 2` check, `>= 3` danger). The verdict chip comes from the backend `/health`. Never merge the two.
+- **Honest numbers.** Quoted figures are labelled "quoted, not re-run"; the CWRU alarm-threshold limitation sits next to the AUC.
