@@ -24,6 +24,7 @@ class DeviceCreate(BaseModel):
     last_run_hours_update: Optional[datetime] = None
     contacts: list[dict] = []
     engine_u: Optional[str] = None      # Phase 26: operating point the twin/engine uses: "rpm" | "load_current" | "fixed"; unset = auto
+    layout: Optional[Dict[str, float]] = None   # Phase 28: position on the plant hall floor {x, z} metres, {rot} degrees; unset = auto-placed
 
 
 class DeviceUpdate(BaseModel):
@@ -46,6 +47,7 @@ class DeviceUpdate(BaseModel):
     last_run_hours_update: Optional[datetime] = None
     contacts: Optional[list[dict]] = None
     engine_u: Optional[str] = None      # Phase 26: operating point the twin/engine uses: "rpm" | "load_current" | "fixed"; unset = auto
+    layout: Optional[Dict[str, float]] = None   # Phase 28: position on the plant hall floor {x, z} metres, {rot} degrees; unset = auto-placed
 
 
 class DeviceResponse(BaseModel):
@@ -69,5 +71,6 @@ class DeviceResponse(BaseModel):
     last_run_hours_update: Optional[datetime] = None
     contacts: list[dict] = []
     engine_u: Optional[str] = None      # Phase 26: operating point the twin/engine uses: "rpm" | "load_current" | "fixed"; unset = auto
+    layout: Optional[Dict[str, float]] = None   # Phase 28: position on the plant hall floor {x, z} metres, {rot} degrees; unset = auto-placed
     created_at: datetime
     updated_at: datetime
