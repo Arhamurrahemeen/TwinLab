@@ -170,7 +170,7 @@ from(bucket: "{settings.influx_bucket}")
   |> filter(fn: (r) => r._measurement == "sensor_reading")
   |> filter(fn: (r) => r.device_id == "{device_id}")
   |> filter(fn: (r) => {names})
-  |> aggregateWindow(every: {TRAIN_BUCKET_S}s, fn: mean, createEmpty: false)
+  |> aggregateWindow(every: {TRAIN_BUCKET_S}s, fn: last, createEmpty: false)
 """
     out: dict = {}
     for table in get_query_api().query(flux, org=settings.influx_org):

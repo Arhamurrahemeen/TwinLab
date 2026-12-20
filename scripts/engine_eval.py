@@ -115,6 +115,8 @@ def mean_std(vals):
 
 
 def markdown(res: dict) -> str:
+    """ROC-AUC only. The threshold metrics (precision/recall/F1/false alarms at HI < 0.5) stay in the JSON but are not
+    reported: on CWRU the healthy edge is set at 2 hp and healthy 3 hp windows sit outside it, so they would mislead."""
     E, B = res["engine"], res["baseline_rms_3sigma"]
     L = [f"# CWRU benchmark — {res['profile_hz']} Hz profile", "",
          "Public-dataset result (Case Western Reserve University bearing data, 12 kHz drive end, resampled). "
@@ -122,14 +124,17 @@ def markdown(res: dict) -> str:
          "Not a claim about any real TwinLab machine.", "",
          f"Windows: train {res['train_windows']}, test healthy {res['test_healthy_windows']}, test fault {res['test_fault_windows']}. "
          f"Mean ± std over {len(E)} forest seeds.", "",
-         "| Method | ROC-AUC | Precision | Recall | F1 | False alarms on healthy |", "|---|---|---|---|---|---|",
-         f"| Engine (Isolation Forest, HI < 0.5) | {mean_std([e['auc'] for e in E])} | {mean_std([e['precision'] for e in E])} | "
-         f"{mean_std([e['recall'] for e in E])} | {mean_std([e['f1'] for e in E])} | {mean_std([e['false_alarm_rate_healthy'] for e in E])} |",
-         f"| Baseline: RMS > mean + 3σ | {B['auc']:.3f} | {B['precision']:.3f} | {B['recall']:.3f} | {B['f1']:.3f} | {B['false_alarm_rate_healthy']:.3f} |",
-         "", "Reference only (not re-run): Kolok et al. 2025, lab, one fault (imbalance), F1 0.715, accuracy 0.729, ROC-AUC 0.780.", "",
-         "## Recall by fault class (engine, mean over seeds vs RMS baseline)", "", "| Class | Engine | RMS baseline |", "|---|---|---|"]
-    for cls in sorted(B["recall_by_class"]):
-        L.append(f"| {cls} | {np.mean([e['recall_by_class'][cls] for e in E]):.3f} | {B['recall_by_class'][cls]:.3f} |")
+         "| Method | ROC-AUC |", "|---|---|",
+         f"| Engine (Isolation Forest anomaly score) | {mean_std([e['auc'] for e in E])} |",
+         f"| Baseline: RMS amplitude | {B['auc']:.3f} |", "",
+         "Reference only (not re-run): Kolok et al. 2025, lab, one fault (imbalance), ROC-AUC 0.780.", "",
+         "## Limitation: alarm threshold not reported",
+         "ROC-AUC measures how well the score separates faulty from healthy windows at any threshold. A fixed alarm threshold "
+         "(health index < 0.5) is **not** reported: CWRU has almost no speed variation, so there is no twin to normalise load, and "
+         "the healthy edge is set on 2 hp data while the healthy test windows are 3 hp. At that threshold the engine flags most "
+         "healthy 3 hp windows, so precision/recall/F1 would be misleading. Per-machine threshold calibration is needed on a real "
+         "machine and is part of the live twin path, which this benchmark does not exercise.",
+         "A 500 Hz baseline AUC below 0.5 means faults have lower low-frequency RMS than the healthy 3 hp windows.", ""]
     return "\n".join(L) + "\n"
 
 

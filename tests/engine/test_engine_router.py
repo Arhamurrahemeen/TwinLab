@@ -171,3 +171,11 @@ def test_concurrent_polls_score_a_window_once(client):
     [t.join() for t in ts]
     assert len(er._history["TL-T1"]) == 1
     assert len(er._trackers["TL-T1"]._hist) == 1
+
+
+def test_training_query_samples_raw_values_not_means():
+    """Live scoring sees one raw window at a time, so training must too: averaging makes training look less noisy
+    than live and every healthy live window then reads as anomalous."""
+    import inspect
+    src = inspect.getsource(er)
+    assert "fn: last" in src and "fn: mean" not in src

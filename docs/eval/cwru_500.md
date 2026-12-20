@@ -4,23 +4,14 @@ Public-dataset result (Case Western Reserve University bearing data, 12 kHz driv
 
 Windows: train 236, test healthy 158, test fault 1332. Mean ± std over 5 forest seeds.
 
-| Method | ROC-AUC | Precision | Recall | F1 | False alarms on healthy |
-|---|---|---|---|---|---|
-| Engine (Isolation Forest, HI < 0.5) | 1.000 ± 0.000 | 0.906 ± 0.011 | 1.000 ± 0.000 | 0.951 ± 0.006 | 0.878 ± 0.109 |
-| Baseline: RMS > mean + 3σ | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Method | ROC-AUC |
+|---|---|
+| Engine (Isolation Forest anomaly score) | 1.000 ± 0.000 |
+| Baseline: RMS amplitude | 0.000 |
 
-Reference only (not re-run): Kolok et al. 2025, lab, one fault (imbalance), F1 0.715, accuracy 0.729, ROC-AUC 0.780.
+Reference only (not re-run): Kolok et al. 2025, lab, one fault (imbalance), ROC-AUC 0.780.
 
-## Recall by fault class (engine, mean over seeds vs RMS baseline)
+## Limitation: alarm threshold not reported
+ROC-AUC measures how well the score separates faulty from healthy windows at any threshold. A fixed alarm threshold (health index < 0.5) is **not** reported: CWRU has almost no speed variation, so there is no twin to normalise load, and the healthy edge is set on 2 hp data while the healthy test windows are 3 hp. At that threshold the engine flags most healthy 3 hp windows, so precision/recall/F1 would be misleading. Per-machine threshold calibration is needed on a real machine and is part of the live twin path, which this benchmark does not exercise.
+A 500 Hz baseline AUC below 0.5 means faults have lower low-frequency RMS than the healthy 3 hp windows.
 
-| Class | Engine | RMS baseline |
-|---|---|---|
-| B007 | 1.000 | 0.000 |
-| B014 | 1.000 | 0.000 |
-| B021 | 1.000 | 0.000 |
-| IR007 | 1.000 | 0.000 |
-| IR014 | 1.000 | 0.000 |
-| IR021 | 1.000 | 0.000 |
-| OR007 | 1.000 | 0.000 |
-| OR014 | 1.000 | 0.000 |
-| OR021 | 1.000 | 0.000 |
