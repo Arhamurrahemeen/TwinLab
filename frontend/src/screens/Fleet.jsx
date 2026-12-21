@@ -91,7 +91,7 @@ export default function Fleet() {
   return (
     <main className="screen">
       <h1 className="sr-only">All machines</h1>
-      <TopBar live={!error} actions={<a className="btn-o" href="#/floor">Floor view (TV)</a>}>
+      <TopBar live={!error} actions={<><a className="btn-o" href="#/plant">Plant view</a><a className="btn-o" href="#/floor">Floor view (TV)</a></>}>
         <nav className="tabs" aria-label="Plants">
           <button className="tab" aria-pressed={!plant} onClick={() => setPlant(null)}>All plants · {fleet?.length ?? 0}</button>
           {plants.map(([p, n]) => (

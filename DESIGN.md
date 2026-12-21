@@ -298,7 +298,7 @@ White, 1px Hairline, 4px radius, 9px 11px; focus is a 2px Focus Blue outline wit
 
 ## Console variant (dark and light)
 
-Applies only to `frontend/src/console/` (the single-machine twin console, Phase 27). The Shade Card rules above still govern the fleet screens.
+Applies only to `frontend/src/console/` (the single-machine twin console, Phase 27) and `frontend/src/plant/` (the plant floor, Phase 28). The Shade Card rules above still govern the fleet screens.
 
 - **Flat engineering look.** Square corners, solid panels with 1 px hairlines, a static grid background (160 px strong + 32 px fine lines). No blur, glow or box-shadow; the only motion is the DANGER throb, spin and shake, all off under `prefers-reduced-motion`.
 - **Two themes, one set of tokens.** Dark: bg `#0C1117`, panel `#121922`, rule `#2B3644`, ink `#EEF2F7`, accent `#4DA3FF`, ok `#27E08F`, caution `#FFC400`, danger `#FF3B2F`. Light: bg `#F3F5F8`, panel `#FFFFFF`, rule `#C8D0DB`, ink `#0E1624`, accent `#1F6FEB`, ok `#08A25F`, caution `#FFB800`, danger `#E5121B`. Initial theme follows `prefers-color-scheme`.
