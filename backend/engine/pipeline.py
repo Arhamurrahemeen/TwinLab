@@ -21,6 +21,7 @@ ROW_KEYS = FEATURES + ["u", "temp"]
 # Without a twin (public datasets at near-constant speed) it sees the raw features.
 SHAPE_COLS = ["crest", "kurtosis", "a1x/rms", "a2x/rms", "a3x/rms", "resid_frac"]
 BLOCK = 20          # rows per block when splitting train/validation (keeps neighbouring windows together)
+TOL_COPIES = 4       # jittered copies per healthy row when a drift tolerance is set
 
 
 def _col(rows, key):
@@ -42,8 +43,11 @@ def _split(n: int):
 class EngineModel:
     @classmethod
     def train(cls, rows: list[dict], u_name: str, seed: int = 0, val_rows: list[dict] | None = None,
-              source: str = "unknown", use_twin: bool = True) -> "EngineModel":
-        """use_twin=False: features-only forest (public datasets whose speed barely changes, e.g. CWRU)."""
+              source: str = "unknown", use_twin: bool = True, tolerance: float = 0.0) -> "EngineModel":
+        """use_twin=False: features-only forest (public datasets whose speed barely changes, e.g. CWRU).
+        tolerance > 0 (relative, e.g. 0.05): a real machine drifts a few percent while it warms up, which a baseline of a few
+        minutes cannot span. The healthy training rows and the calibration rows are jittered by that fraction so a small drift
+        reads as healthy; a real fault is far larger. Only for features-only models (every column positive and scale-free)."""
         if val_rows is None:
             tr_mask, va_mask = _split(len(rows))
             val_rows = [r for r, m in zip(rows, va_mask) if m]
@@ -58,13 +62,20 @@ class EngineModel:
         F = np.stack([_col(rows, f) for f in m.base_cols], axis=1)
         m.medians = np.where(np.isfinite(F).any(axis=0), np.nanmedian(np.where(np.isfinite(F), F, np.nan), axis=0), 0.0)
         X = m._matrix(rows)
+        jit = np.random.default_rng(seed + 1) if tolerance > 0 and not use_twin else None
+        if jit is not None:
+            X = np.vstack([X] + [X * (1.0 + jit.normal(0.0, tolerance, X.shape)) for _ in range(TOL_COPIES)])
         m.anomaly = AnomalyModel().fit(X, seed=seed)
         if len(val_rows) < 10:
             raise NotEnoughData("not enough healthy validation windows to calibrate the health index")
-        m.health_map = HealthMap(m.anomaly.score(m._matrix(val_rows)))
+        Xv = m._matrix(val_rows)
+        if jit is not None:
+            Xv = np.vstack([Xv * (1.0 + jit.normal(0.0, tolerance, Xv.shape)) for _ in range(TOL_COPIES)])
+        m.health_map = HealthMap(m.anomaly.score(Xv))
         m.meta = {"u_name": u_name, "n_rows": len(rows) + len(val_rows), "n_train": len(rows), "n_val": len(val_rows),
                   "trained_at": datetime.now(timezone.utc).isoformat(), "p_thresh": 0.5, "k": 5, "n": 8,
-                  "f_level": 0.2, "source": source, "uses_temp": m.use_temp, "uses_twin": use_twin}
+                  "f_level": 0.2, "source": source, "uses_temp": m.use_temp, "uses_twin": use_twin,
+                  "tolerance": tolerance if jit is not None else 0.0}
         return m
 
     def _matrix(self, rows: list[dict]) -> np.ndarray:

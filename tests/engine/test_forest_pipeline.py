@@ -111,3 +111,38 @@ def test_twin_removes_speed_dependence_from_forest_inputs():
     hi_speed.update(u=3950.0, rms=0.002 * 3.95 ** 2, peak=0.002 * 3.95 ** 2 * 3.2, a1x=0.002 * 3.95 ** 2 * 1.3,
                     a2x=0.002 * 3.95 ** 2 * 0.2, a3x=0.002 * 3.95 ** 2 * 0.1)
     assert model.assess(hi_speed)["hi_raw"] > 0.5
+
+
+def _tight_rows(n, rms=0.164, shift=1.0, seed=0):
+    """A real fixed-speed machine: very steady (0.5 % scatter), but slowly drifting while it warms up."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n):
+        j = lambda: float(np.exp(rng.normal(0, 0.005)))
+        out.append({"u": 1.0, "rms": rms * shift * j(), "peak": rms * 1.9 * shift * j(), "crest": 1.88 * shift * j(),
+                    "kurtosis": 1.22 * shift * j(), "a1x": None, "a2x": None, "a3x": None, "resid_frac": None, "temp": None})
+    return out
+
+
+def _below_half(model, rows):
+    return float(np.mean([model.assess(r)["hi_raw"] < 0.5 for r in rows]))
+
+
+def test_tolerance_absorbs_slow_drift_but_not_a_fault():
+    train = _tight_rows(300, seed=1)
+    drifted = _tight_rows(200, shift=1.03, seed=2)          # 3 % warm-up drift: still healthy
+    faulty = [{**r, "rms": r["rms"] * 1.5, "peak": r["peak"] * 1.5, "crest": r["crest"] * 1.2, "kurtosis": r["kurtosis"] * 1.3}
+              for r in _tight_rows(200, seed=3)]
+    strict = EngineModel.train(train, "fixed", use_twin=False)
+    tolerant = EngineModel.train(train, "fixed", use_twin=False, tolerance=0.05)
+    assert _below_half(strict, drifted) > 0.5                # documents the problem: a tight model false-alarms on drift
+    assert _below_half(tolerant, drifted) < 0.15
+    assert _below_half(tolerant, faulty) > 0.9
+
+
+def test_tolerance_zero_is_the_old_behaviour():
+    train = _tight_rows(200, seed=4)
+    a = EngineModel.train(train, "fixed", use_twin=False, seed=0)
+    b = EngineModel.train(train, "fixed", use_twin=False, seed=0, tolerance=0.0)
+    probe = _tight_rows(20, seed=5)
+    assert [a.assess(r)["hi_raw"] for r in probe] == [b.assess(r)["hi_raw"] for r in probe]

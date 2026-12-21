@@ -33,6 +33,7 @@ router = APIRouter()
 _SAFE_ID = re.compile(r"^[\w\-]+$")
 HISTORY_LEN = 120
 TRAIN_BUCKET_S = 2
+FIXED_TOLERANCE = 0.05   # relative drift a fixed-speed machine may show (warm-up) and still read healthy
 FIXED = "fixed"        # machine with no speed/load sensor: features-only engine + a baseline instead of a speed twin
 
 
@@ -213,7 +214,8 @@ async def train(device_id: str, minutes: int = Query(30, ge=5, le=1440)):
         raise HTTPException(500, "InfluxDB query failed")
     rows = rows_from_series(series, u_name)
     try:
-        model = await run_blocking(EngineModel.train, rows, u_name, 0, None, _source_label(device), u_name != FIXED)
+        model = await run_blocking(EngineModel.train, rows, u_name, 0, None, _source_label(device), u_name != FIXED,
+                                    FIXED_TOLERANCE if u_name == FIXED else 0.0)
     except NotEnoughData as e:
         return {"state": "not_enough_data", "n_rows": len(rows), "reason": str(e)}
     if u_name == FIXED:        # no speed to model: remember the healthy RMS level and its scatter instead

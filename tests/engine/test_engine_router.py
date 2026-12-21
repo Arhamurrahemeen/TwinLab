@@ -256,3 +256,18 @@ def test_operating_point_defaults_unchanged():
     assert er.operating_point(["vibration", "rpm"], "load_current") == "rpm"       # override must name a published sensor
     assert er.operating_point(["vibration", "rpm"], "bogus") == "rpm"
     assert er.operating_point(["temperature"]) is None
+
+
+def test_fixed_speed_training_applies_a_drift_tolerance(fixed_client, monkeypatch):
+    monkeypatch.setattr(er, "_fetch_series", lambda *a: _fixed_series())
+    meta = fixed_client.post("/devices/TL-T1/engine/train?minutes=30").json()["meta"]
+    assert meta["tolerance"] == er.FIXED_TOLERANCE > 0
+
+
+def test_speed_twin_training_has_no_tolerance(client, monkeypatch):
+    rows = make_rows(300, seed=3)
+    keymap = {"vibration": "rms", "rpm": "u", "temperature": "temp", "vib_1x": "a1x", "vib_peak": "peak",
+              "vib_crest": "crest", "vib_kurtosis": "kurtosis", "vib_2x": "a2x", "vib_3x": "a3x", "vib_resid": "resid_frac"}
+    series = {s: {1000 + 2 * i: r[f] for i, r in enumerate(rows)} for s, f in keymap.items()}
+    monkeypatch.setattr(er, "_fetch_series", lambda *a: series)
+    assert client.post("/devices/TL-T1/engine/train?minutes=30").json()["meta"]["tolerance"] == 0.0
