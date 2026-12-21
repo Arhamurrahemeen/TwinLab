@@ -38,9 +38,11 @@ function Tile({ d, big }) {
   const h = d.health
   return (
     <button className={`t ${big ? 't--big' : ''} ${h.status === 'no_signal' ? 't--grey' : ''}`} onClick={() => openMachine(d.device_id)} aria-label={`${d.name}: ${WORD[h.status]}. ${h.headline}`}>
-      <span className={`tag ${d.source === 'hardware' ? 'tag--real' : ''}`}>{d.source === 'hardware' ? 'REAL SENSOR' : 'SIMULATED'}</span>
       <span className="t__n" title={d.name}>{d.name}</span>
-      <span className="p">{plantOf(d)}{big && d.asset_type ? ` · ${d.asset_type.replace(/_/g, ' ')}` : ''}</span>
+      <span className="t__meta">
+        <span className="p">{plantOf(d)}{big && d.asset_type ? ` · ${d.asset_type.replace(/_/g, ' ')}` : ''}</span>
+        <span className={`tag ${d.source === 'hardware' ? 'tag--real' : ''}`}>{d.source === 'hardware' ? 'REAL SENSOR' : 'SIMULATED'}</span>
+      </span>
       <Twin device={d} spin="hover" className="t__twin" />
       {big && <span className="hint">Open to rotate the twin and inspect each part</span>}
       <StatusChip status={h.status} size={big ? 'xl' : 'md'} />
@@ -67,11 +69,15 @@ export default function Fleet() {
   }, [fleet])
   const shown = (fleet ?? []).filter((d) => !plant || plantOf(d) === plant)
   const lead = shown.length > 0 && shown[0].health.status !== 'ok'
-  // rows the small tiles (+ the Add tile) fill in two columns; the lead tile and feed span them all
-  const rows = Math.max(2, Math.ceil((shown.length - (lead ? 1 : 0) + 1) / 2))
-  // small tiles + the Add tile = shown.length cells in two columns; an odd count leaves one bare cell,
-  // so the Add tile takes both columns
-  const addWide = lead && shown.length % 2 === 1
+  // The lead tile and the alerts column are two rows tall however many machines there are; the small tiles flow
+  // beside them (2 per row with a lead tile, 3 without), then 4 per row. The Add tile closes the grid by
+  // stretching over the bare cells left in the last row, so the grid never ends in a hole.
+  const cells = shown.length - (lead ? 1 : 0) + 1
+  const beside = lead ? 2 : 3
+  const bare = cells <= beside * 2 ? (beside - (cells % beside)) % beside : (4 - ((cells - beside * 2) % 4)) % 4
+  const addSpan = 1 + bare
+  const addMd = cells % 2 === 1 ? 2 : 1  // two columns (tablet): the lead tile and the feed take whole rows
+  const blankRow = cells <= beside  // all on the first row: the second row would show bare grid, so a blank tile fills it
   // latest alert per machine + sensor + kind: the feed lists what needs attention, not every repeat
   const attention = useMemo(() => {
     const seen = new Set()
@@ -91,14 +97,15 @@ export default function Fleet() {
   return (
     <main className="screen">
       <h1 className="sr-only">All machines</h1>
-      <TopBar live={!error} actions={<><a className="btn-o" href="#/plant">Plant view</a><a className="btn-o" href="#/floor">Floor view (TV)</a></>}>
-        <nav className="tabs" aria-label="Plants">
-          <button className="tab" aria-pressed={!plant} onClick={() => setPlant(null)}>All plants · {fleet?.length ?? 0}</button>
-          {plants.map(([p, n]) => (
-            <button key={p} className="tab" aria-pressed={plant === p} onClick={() => setPlant(p)}>{p} · {n}</button>
-          ))}
-        </nav>
-      </TopBar>
+      <TopBar live={!error} actions={<><a className="btn-o" href="#/plant">Plant view</a><a className="btn-o" href="#/floor">Floor view (TV)</a></>} />
+
+      {/* plants get their own row: with six or more they never fit beside the brand and the buttons */}
+      <nav className="tabs tabs--band" aria-label="Plants">
+        <button className="tab" aria-pressed={!plant} onClick={() => setPlant(null)}>All plants · {fleet?.length ?? 0}</button>
+        {plants.map(([p, n]) => (
+          <button key={p} className="tab" aria-pressed={plant === p} onClick={() => setPlant(p)}>{p} · {n}</button>
+        ))}
+      </nav>
 
       <nav className="rib" aria-label="Every machine, worst first">
         {shown.map((d) => (
@@ -117,13 +124,14 @@ export default function Fleet() {
       )}
       {fleet && shown.length === 0 && <p className="empty">No machines registered yet. Add one to see its twin here.</p>}
 
-      <div className="fleet" style={{ '--rows': rows }}>
+      <div className="fleet" style={{ '--add-span': addSpan, '--add-md': addMd }}>
         {shown.map((d, i) => <Tile key={d.device_id} d={d} big={i === 0 && lead} />)}
-        <button className={`t t--add ${addWide ? 't--wide' : ''}`} onClick={() => setAdding(true)}>
+        <button className="t t--add" onClick={() => setAdding(true)}>
           <b>+ Add machine</b>
           <span className="p">{unregistered?.length ? `${unregistered.length} sensor${unregistered.length > 1 ? 's' : ''} found, not registered yet` : 'Register a sensor node'}</span>
         </button>
-        <aside className="feed">
+        {blankRow && <div className="fleet__blank" style={{ gridColumn: `span ${beside}` }} aria-hidden="true" />}
+        <aside className="feed" tabIndex={0} aria-label="Needs attention">
           <h2>Needs attention</h2>
           {/* feed is null until the first response: that is "not known yet", never "all clear" */}
           {feed == null && <p className="p" role="status">{feedError ? 'Can’t load alerts right now. Retrying.' : 'Checking alerts…'}</p>}
