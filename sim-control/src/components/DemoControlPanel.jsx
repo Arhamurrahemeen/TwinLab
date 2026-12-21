@@ -1,9 +1,9 @@
 import { useState } from "react"
 import { getDevice, patchDevice, getSimCtrl, putSimCtrl, postSimReset } from "../api"
 
-// Hard-coded demo device IDs from the Phase 10 NFL seed (seed_nfl.py).
-const GENSET_ID = "NFL-SITE-GEN-01"
-const COMP_ID   = "NFL-SITE-COMP-02"
+// Hard-coded demo device IDs from the NK demo plant seed (seed_nk_works.py).
+const GENSET_ID = "NK-G-01"
+const COMP_ID   = "NK-C-01"
 
 // PUT /sim/{id} does a full replace, not a patch — always merge onto the
 // current doc so base_values / other injectors survive.

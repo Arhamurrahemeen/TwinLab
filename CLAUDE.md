@@ -49,12 +49,11 @@
 
 ## 3. Run everything (Windows, from repo root `D:\TwinLab`)
 
-First time on a machine: `.venv` and every `node_modules` are gitignored, and the device registry lives in a Docker volume — a fresh clone/Docker has none of it. Create the venv with an explicit Python 3.12 (a bare `python` may be the ESP-IDF one), `pip install -r requirements.txt`, `npm ci` in `frontend/` and `sim-control/`, then `seed_nfl.py` once.
+First time on a machine: `.venv` and every `node_modules` are gitignored, and the device registry lives in a Docker volume — a fresh clone/Docker has none of it. Create the venv with an explicit Python 3.12 (a bare `python` may be the ESP-IDF one), `pip install -r requirements.txt`, `npm ci` in `frontend/` and `sim-control/`, then `seed_nk_works.py` once.
 
 ```powershell
 docker compose up -d                                   # Mosquitto + InfluxDB + MongoDB
-.venv\Scripts\python seed_nfl.py                       # first run only: registers the 5 NFL demo machines (idempotent)
-.venv\Scripts\python seed_nk_works.py                  # optional: the NK Engineering Works demo plant for #/plant (idempotent)
+.venv\Scripts\python seed_nk_works.py                  # first run only: the NK Demo Plant (Simulated), 8 simulated machines (idempotent)
 .venv\Scripts\python ingestion.py                      # MQTT -> InfluxDB
 .venv\Scripts\python simulator.py                      # registry-driven sim publisher
 cd backend && ..\.venv\Scripts\uvicorn main:app --reload --host 0.0.0.0 --port 8000
@@ -218,7 +217,7 @@ History: `phase-1..4` = original build (done). v2 rebuild continues as **phase-5
 | 25 | `phase/phase-25.md` | Android crash fix: SceneView's `Scene` reuses scrolled-off views whose Filament objects were freed, so scrolling the machine list crashed. `NonReusableScene.kt` (a copy without the reuse flag) fixes it; verified on a realme RMX3830. Phase 22's asset-freeing cleanup removed (it crashes natively in `libgltfio`), so a small per-model leak returns. Native heap growth per screen change found, not fixed. | ⬜ crash fixed; memory growth open |
 | 26 | `phase/phase-26.md` | FYDP O3 + O4: per-asset digital twin (expected vibration/temperature at the operating point) + unsupervised engine (features -> Isolation Forest -> health index, P-point, time-to-F) in `backend/engine/`; simulator fault injectors, rig firmware features, web "Twin and health" panel, CWRU benchmark script. Separate from the threshold alert path. | ⬜ code + sim evaluation done; CWRU numbers, live sim E2E and rig flash still pending |
 | 27 | `phase/phase-27.md` | Twin console: `#/console/<id>`, one machine at a time for the FYDP defence. Detailed OpenCAD+Blender `.glb` models (`assets/models-detailed/`) with status-tinted parts and sensor pins, measured vs twin-expected per sensor, engine health index / P-point / time-to-failure, simulator fault strip, CWRU benchmark tab, flat dark/light look. Frontend only; no backend change. | ✅ simulator path verified in a browser; real-rig flash check pending |
-| 28 | `phase/phase-28.md` | Plant floor: `#/plant[/<plant>]`, a 3D machine hall per plant (detailed models, status tags from `/fleet`, click to open the Phase 27 console), plant picker, worst-first table. New optional `layout {x,z,rot}` on the device registry (the only backend change) and `seed_nk_works.py` for the fictional demo plant NK Engineering Works (8 simulated machines). Flat dark/light look shared with the console. | ✅ simulator path verified in a browser |
+| 28 | `phase/phase-28.md` | Plant floor: `#/plant[/<plant>]`, a 3D machine hall per plant (detailed models, status tags from `/fleet`, click to open the Phase 27 console), plant picker, worst-first table. New optional `layout {x,z,rot}` on the device registry (the only backend change) and `seed_nk_works.py` for the fictional demo plant NK Demo Plant (Simulated) (8 simulated machines). Flat dark/light look shared with the console. | ✅ simulator path verified in a browser |
 
 Update the Status column (⬜ → ✅) as each phase's "Actually achieved" is written. Use ⏸ for phases explicitly deferred (scope moved elsewhere or postponed to a later cycle).
 

@@ -24,7 +24,7 @@ const Chip = ({ status, label }) => {
   )
 }
 
-const DEMO_PLANT = 'NK Engineering Works'
+const DEMO_PLANT = 'NK Demo Plant (Simulated)'
 
 export default function Plant({ plant }) {
   const { data: fleet, error } = usePoll(getFleet, 3000)

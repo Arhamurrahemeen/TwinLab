@@ -1,6 +1,6 @@
 """
 TwinLab demo-plant seed script — idempotent, upsert-based (Phase 28).
-Registers the fictional "NK Engineering Works" plant: 8 SIMULATED machines with a floor layout, so the plant
+Registers the fictional "NK Demo Plant (Simulated)": 8 SIMULATED machines with a floor layout, so the plant
 screen (#/plant) is full for the FYDP defence. It is a demo plant, not a customer: every machine is source=simulator.
 Safe to re-run: upserts by device_id; run_hours is only $setOnInsert. Re-running resets each machine's sim_control.
 """
@@ -15,7 +15,7 @@ load_dotenv("backend/.env")
 MONGO_URI = "mongodb://admin:twinlab123@localhost:27017"
 MONGO_DB  = "twinlab"
 
-PLANT = "NK Engineering Works"
+PLANT = "NK Demo Plant (Simulated)"
 
 # Same simulated vibration feature set NFL-SITE-COMP-02 uses (Phase 26): "vibration" is the RMS the threshold and twin read.
 VIB_SENSORS = ["accel_x", "accel_y", "accel_z", "vibration", "vib_peak", "vib_crest", "vib_kurtosis",
@@ -51,7 +51,7 @@ def _device(dev_id, name, asset_type, x, z, temp, tmax, load_max):
         base["fuel_level"] = 70
     dev = {
         "device_id": dev_id,
-        "name": f"{PLANT} - {name}",
+        "name": f"NK Demo Plant - {name}",
         "location": PLANT,
         "plant": PLANT,
         "sensors": sensors,

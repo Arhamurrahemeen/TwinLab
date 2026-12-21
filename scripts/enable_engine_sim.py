@@ -1,7 +1,7 @@
 """
 enable_engine_sim.py — add (or remove) the simulated vibration-feature sensors on a simulated machine.
 
-    .venv\\Scripts\\python scripts\\enable_engine_sim.py                 # NFL-SITE-COMP-02, on
+    .venv\\Scripts\\python scripts\\enable_engine_sim.py                 # NK-C-01, on
     .venv\\Scripts\\python scripts\\enable_engine_sim.py --off           # remove them again
     .venv\\Scripts\\python scripts\\enable_engine_sim.py OTHER-DEVICE-ID
 
@@ -18,7 +18,7 @@ FEATURE_SENSORS = ["vibration", "vib_peak", "vib_crest", "vib_kurtosis", "vib_1x
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("device_id", nargs="?", default="NFL-SITE-COMP-02")
+    ap.add_argument("device_id", nargs="?", default="NK-C-01")
     ap.add_argument("--off", action="store_true")
     ap.add_argument("--backend", default="http://localhost:8000")
     args = ap.parse_args()
