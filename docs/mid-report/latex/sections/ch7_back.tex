@@ -1,0 +1,165 @@
+% ================= CHAPTER 7 =================
+\chapter{CONCLUSION AND FUTURE WORK}
+
+\section{CONCLUSION}
+At the mid stage, TwinLab has a working end-to-end data path, an implemented digital twin and unsupervised engine exercised on simulated machines, a benchmark on public bearing data, and a running bench rig with on-board features. The work also showed where the system falls short. On a subset of CWRU the engine ranks faults well (ROC-AUC 0.935 against 0.791 for RMS, after a sampling-rate error in the first run was corrected), but its alarm threshold cannot be used without per-machine calibration. The rig drifts as it warms up and its accelerometer drops off the bus. Nothing has been tested on a real industrial machine. The second half of the project therefore goes to hardware, fault trials on the rig, and validation in the field.
+
+\section{FUTURE WORK}
+\begin{table}[h]
+\centering\small
+\caption{Recovery plan for the next phase}\label{tab:recovery}
+\begin{tabularx}{\textwidth}{@{}YL{4.2cm}L{2.2cm}@{}}
+\toprule
+\hdr Task & Owner & Target\\
+\midrule
+Finish KiCad schematic, including CT scaling & Muhammad Arham & Jan 2027\\
+Replace ADXL345; induce rig faults (added mass, loosened mounts) and record labelled data & Haider Ali & Jan 2027\\
+On-device FFT band features & Muhammad Arham & Jan 2027\\
+Train and evaluate the engine on rig data; per-machine threshold calibration & Qazi Muhammad Ishaq & Jan 2027\\
+Dashboard on the rig’s real sensor stream & Mohib Zahoor & Jan 2027\\
+Schedule the visit; agree the machine list and request written approval for each installation with N.K Engineering Works & Muhammad Arham, Haider Ali & Jan 2027\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Gantt chart, Oct 2026 -- Jun 2027}\label{tab:gantt}
+\begin{tikzpicture}[x=1cm,y=-0.6cm,font=\footnotesize]
+  \def\lw{6.5}\def\mw{1.0}\def\mid{2.65}
+  \definecolor{gHW}{HTML}{1B3A5C}\definecolor{gSW}{HTML}{2C7A85}
+  \definecolor{gFD}{HTML}{6F8FA3}\definecolor{gWR}{HTML}{9AA5AD}
+  % month header
+  \foreach \m [count=\i from 0] in {Oct,Nov,Dec,Jan,Feb,Mar,Apr,May,Jun}{
+    \node[anchor=center] at (\lw+\mw*\i+\mw/2,0.5) {\textbf{\m}};}
+  \node[anchor=west] at (0,0.5) {\textbf{Task}};
+  % row stripes
+  \foreach \r in {1,3,5,7,9,11}{\fill[black!5] (0,\r) rectangle (\lw+9*\mw,\r+1);}
+  % elapsed period
+  \fill[black!8] (\lw,1) rectangle (\lw+\mid*\mw,12);
+  \draw[black!35,line width=0.3pt] (0,1) -- (\lw+9*\mw,1);
+  \draw[black!35,line width=0.3pt] (0,12) -- (\lw+9*\mw,12);
+  \foreach \i in {0,...,9}{\draw[black!15,line width=0.3pt] (\lw+\mw*\i,1) -- (\lw+\mw*\i,12);}
+  % rows: label, first month, last month (0 = Oct), colour
+  \def\row#1#2#3#4#5{%
+    \node[anchor=west,text width=\lw cm] at (0.1,#1+0.5) {#2};
+    \fill[#5!35] (\lw+\mw*#3,#1+0.2) rectangle (\lw+\mw*#4+\mw,#1+0.8);
+    \pgfmathsetmacro{\xs}{\lw+\mw*#3}
+    \pgfmathsetmacro{\xe}{min(\lw+\mw*#4+\mw,\lw+\mid*\mw)}
+    \pgfmathparse{\xe>\xs ? 1 : 0}
+    \ifnum\pgfmathresult>0 \fill[#5] (\xs,#1+0.2) rectangle (\xe,#1+0.8);\fi}
+  \row{1}{PCB schematic and layout}{0}{3}{gHW}
+  \row{2}{Sensor firmware, ADXL345 replacement}{0}{3}{gHW}
+  \row{3}{N.K visit, assets, approval}{0}{3}{gFD}
+  \row{4}{Rig fault trials}{1}{3}{gHW}
+  \row{5}{Edge feature extraction}{1}{3}{gSW}
+  \row{6}{Predictive engine, public data}{2}{3}{gSW}
+  \row{7}{Digital twin model}{2}{4}{gSW}
+  \row{8}{N.K baseline collection}{3}{4}{gFD}
+  \row{9}{Twin view and app on real data}{4}{5}{gSW}
+  \row{10}{Field validation and evaluation}{5}{6}{gFD}
+  \row{11}{Thesis and paper}{6}{8}{gWR}
+  % mid-report marker
+  \draw[dashed,black!70,line width=0.6pt] (\lw+\mid*\mw,0.9) -- (\lw+\mid*\mw,12.2);
+  \node[anchor=north,font=\scriptsize] at (\lw+\mid*\mw,12.2) {mid report};
+  % legend
+  \foreach \c/\t [count=\k from 0] in {gHW/Hardware and rig,gSW/Software,gFD/N.K field work,gWR/Writing}{
+    \fill[\c] (\k*3.9,13.55) rectangle (\k*3.9+0.35,13.95);
+    \node[anchor=west] at (\k*3.9+0.45,13.75) {\scriptsize \t};}
+\end{tikzpicture}
+
+\vspace{2pt}
+{\footnotesize Solid colour marks the time elapsed at the mid report; the pale part is still ahead.}
+\end{table}
+
+The first four Gantt rows and the edge-feature Gantt row now run to January 2027, which extends the proposal Gantt to match the recovery plan. Dates after January depend on N.K Engineering Works’ scheduling.
+
+\section{CHALLENGES AND LIMITATIONS}
+\begin{itemize}
+\item Usable bandwidth of about 1.6~kHz on the final node: incipient high-frequency bearing defects are out of reach; only established defects are targeted.
+\item The rig can test only imbalance and looseness; misalignment, overheating and overload have no test path yet (Section~3.5).
+\item Data from N.K Engineering Works will be mostly healthy; fault ground truth will come from the rig.
+\item Until run-to-failure data exists, time to F is a trend extrapolation, not a full remaining-useful-life model.
+\item The system identifies a fault class, not the exact failing sub-part.
+\item Wi-Fi only; no LoRa or cellular fallback.
+\item Field access is at the sole discretion of N.K Engineering Works under its letter of 5 October 2026 (ref. NK-003, October 2026 to June 2027). Each sensor installation, each data collection and any use of its data in this report needs its prior written approval, and it may withdraw access at any time.
+\item The bench rig is a DC machine at a fixed speed; its results do not transfer directly to AC industrial machines.
+\end{itemize}
+
+% ================= REFERENCES =================
+\renewcommand{\bibname}{REFERENCES}
+\clearpage\addcontentsline{toc}{chapter}{REFERENCES}
+\begin{thebibliography}{99}
+\raggedright
+\setlength{\itemsep}{3pt}
+\bibitem{pbs} Pakistan Bureau of Statistics, ``Economic Census of Pakistan 2023,'' Islamabad, Pakistan, 2025.
+\bibitem{siemens} Siemens AG, ``The true cost of downtime 2024,'' Senseye Predictive Maintenance white paper, 2024.
+\bibitem{mian} M. F. Mian, Senior Director Digital, Data \& Technology, National Foods Ltd., personal communication, 2026.
+\bibitem{kolok} P. Kolok, M. Hodo\v{n}, P. \v{S}ev\v{c}\'{\i}k, L. Hotz, and N. Remy, ``Low-cost IoT-based predictive maintenance using vibration,'' \textit{Sensors}, vol. 25, no. 21, Art. no. 6610, 2025, doi: 10.3390/s25216610.
+\bibitem{brito} S. D. Brito, G. J. Azinheira, J. F. Semi\~ao, N. M. Sousa, and S. P. Litr\'an, ``Non-intrusive low-cost IoT-based hardware system for sustainable predictive maintenance of industrial pump systems,'' \textit{Electronics}, vol. 14, no. 14, Art. no. 2913, 2025, doi: 10.3390/electronics14142913.
+\bibitem{aws} Amazon Web Services, ``Maintain access and consider alternatives for Amazon Monitron,'' AWS Machine Learning Blog, 2024. [Online]. Available: \url{https://aws.amazon.com/blogs/machine-learning/maintain-access-and-consider-alternatives-for-amazon-monitron/}. Accessed: 21 Dec. 2026.
+\bibitem{liu} F. T. Liu, K. M. Ting, and Z.-H. Zhou, ``Isolation forest,'' in \textit{Proc. 8th IEEE Int. Conf. Data Mining (ICDM)}, 2008, pp. 413--422.
+\bibitem{iso} Mechanical Vibration: Measurement and Evaluation of Machine Vibration, Part 3: Industrial Machinery With a Power Rating Above 15~kW and Operating Speeds Between 120~r/min and 30\,000~r/min, ISO 20816-3:2022.
+\bibitem{cwru} Case Western Reserve University, ``Bearing Data Center.'' [Online]. Available: engineering.case.edu/bearingdatacenter
+\bibitem{lessmeier} C. Lessmeier, J. K. Kimotho, D. Zimmer, and W. Sextro, ``Condition monitoring of bearing damage in electromechanical drive systems by using motor current signals of electric motors: A benchmark data set for data-driven classification,'' in \textit{Proc. Eur. Conf. PHM Society}, 2016.
+\bibitem{qiu} H. Qiu, J. Lee, J. Lin, and G. Yu, ``Wavelet filter-based weak signature detection method and its application on rolling element bearing prognostics,'' \textit{J. Sound Vib.}, vol. 289, no. 4--5, pp. 1066--1090, 2006.
+\bibitem{wang} B. Wang, Y. Lei, N. Li, and N. Li, ``A hybrid prognostics approach for estimating remaining useful life of rolling element bearings,'' \textit{IEEE Trans. Rel.}, vol. 69, no. 1, pp. 401--412, 2020.
+\bibitem{lundstrom} A. Lundstr\"om and M. O’Nils, ``Factory-based vibration data for bearing-fault detection,'' \textit{Data}, vol. 8, no. 7, Art. no. 115, 2023, doi: 10.3390/data8070115.
+\bibitem{adxl} Analog Devices, ``ADXL345: 3-axis, $\pm$2~g/$\pm$4~g/$\pm$8~g/$\pm$16~g digital accelerometer,'' datasheet, Rev.~E.
+\bibitem{sct} OpenEnergyMonitor, ``SCT-013 current transformer,'' documentation.
+\bibitem{augury} Augury, company website. [Online]. Available: \url{https://www.augury.com/}. Accessed: 21 Dec. 2026.
+\bibitem{ibm} IBM, ``IBM Maximo Application Suite,'' product page. [Online]. Available: \url{https://www.ibm.com/products/maximo}. Accessed: 21 Dec. 2026.
+\bibitem{sap} SAP, ``SAP Asset Performance Management,'' product page. [Online]. Available: \url{https://www.sap.com/products/scm/apm.html}. Accessed: 21 Dec. 2026.
+\bibitem{epsilon} Epsilon Systems, Karachi, company website. [Online]. Available: \url{https://epsilonsystems.org/}. Accessed: 21 Dec. 2026.
+\bibitem{bently} D. E. Bently, C. T. Hatch, and B. Grissom, \textit{Fundamentals of Rotating Machinery Diagnostics}. New York, NY, USA: ASME Press, 2002, ISBN 978-0-9714081-0-4.
+\bibitem{randall} R. B. Randall and J. Antoni, ``Rolling element bearing diagnostics: A tutorial,'' \textit{Mech. Syst. Signal Process.}, vol. 25, no. 2, pp. 485--520, 2011, doi: 10.1016/j.ymssp.2010.07.017.
+\end{thebibliography}
+
+% ================= SDG MAPPING =================
+\clearpage
+\unnumchapter{MAPPING OF FINAL YEAR DESIGN PROJECT WITH SUSTAINABLE DEVELOPMENT GOALS}
+Our final year design project ``TwinLab: An Intelligent Digital-Twin-Based Predictive Maintenance System for Pakistan’s Industrial Rotating Machinery'' aims to contribute to the following Sustainable Development Goals (SDGs):
+
+\subsection*{SDG 9: Industry, Innovation and Infrastructure}
+The project builds a low-cost monitoring node and software that a plant can add to machines it already owns, without replacing equipment or touching its control system. It is meant to move maintenance from reacting to a stoppage to planning the repair ahead of it.
+
+\subsection*{SDG 12: Responsible Consumption and Production}
+A fault caught early can be repaired before it damages other parts. The project aims to lengthen equipment life and to cut scrapped parts, lost production and the energy a degraded machine wastes. None of this has been measured yet.
+
+% ================= CEP MAPPING =================
+\clearpage
+\unnumchapter{MAPPING OF FINAL YEAR DESIGN PROJECT WITH COMPLEX ENGINEERING PROBLEM}
+\textbf{Project Title:} TwinLab: An Intelligent Digital-Twin-Based Predictive Maintenance System for Pakistan’s Industrial Rotating Machinery
+
+\begingroup
+\setcounter{table}{0}\renewcommand{\thetable}{A.\arabic{table}}
+\begin{table}[h]
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Chapter-wise mapping to complex engineering problem attributes}\label{tab:cep}
+\begin{tabular}{@{}L{3.3cm}*{9}{>{\centering\arraybackslash}p{1.05cm}}@{}}
+\toprule
+\hdr Attributes / Chapters & WP1 & WP2 & WP3 & WP4 & WP5 & WP6 & WP7 & EP1 & EP2\\
+\midrule
+Introduction & WK7 & & & WK1 & & WK7 & & & \\
+Background \& literature review & WK8 & WK2 & & WK1 & WK7 & & & & \\
+Project design methodology & WK3, WK4 & WK5 & WK3, WK4 & & WK7 & WK6 & WK5 & & \\
+Results and evaluation & WK5, WK6 & & WK5, WK6 & & WK7 & & WK5, WK6 & WK2 & \\
+Conclusion and future work & & & & & & & & WK2 & WK2\\
+\bottomrule
+\end{tabular}
+\end{table}
+\endgroup
+
+\begingroup\small
+\begin{itemize}
+\item \textbf{Depth of Knowledge Required (WP1):} embedded systems, sensor interfacing and PCB design; vibration signal processing; networked systems (MQTT, backend, databases); unsupervised machine learning; and rotating-machine fault mechanics.
+\item \textbf{Range of Conflicting Requirements (WP2):} sampling rate against cost and Wi-Fi bandwidth; early detection against false alarms; on-device processing against ESP32 resources; full monitoring against no connection to plant control systems.
+\item \textbf{Depth of Analysis Required (WP3):} feature selection, baseline and threshold calibration, leakage-free train/test splits, drift analysis on the rig, and ROC-AUC versus alarm-level metrics.
+\item \textbf{Familiarity of Issues (WP4):} fault mechanisms, severity standards and maintenance practice were new to the team.
+\item \textbf{Extent of Applicable Codes (WP5):} ISO 20816-3 severity zones; the MQTT protocol; the confidentiality and prior-approval terms of N.K Engineering Works’ letter.
+\item \textbf{Extent of Stakeholder Involvement and Needs (WP6):} maintenance teams, plant operators, the industry partner and the department need reliable alerts, no production interruption and honest reporting of limits.
+\item \textbf{Interdependence (WP7):} sensing, firmware, transport, storage, twin, engine and applications form one chain; a fault in one layer (e.g.\ the accelerometer leaving the I2C bus) affects all later layers.
+\item \textbf{Consequences (EP1):} a missed fault means downtime and damage; a false alarm erodes trust. The unsupervised engine can miss a fault type it was never trained on, so a deterministic limit engine is kept as a safety net against missed faults.
+\item \textbf{Judgement (EP2):} the team reports ROC-AUC only and gives no precision or recall, because at the default alarm threshold the engine flagged 32 to 78\,\% of the healthy test windows, and those come from a single recording. The rig is treated as a testbed, not as a model of an industrial machine.
+\end{itemize}
+\endgroup

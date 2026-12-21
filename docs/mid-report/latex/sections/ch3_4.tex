@@ -1,0 +1,93 @@
+% ================= CHAPTER 3 =================
+\chapter{PROJECT DESIGN METHODOLOGY}
+
+\section{SYSTEM ARCHITECTURE}
+TwinLab is organised in six layers (Figure~\ref{fig:arch}). Data flows from the sensors through the ESP32 node, over MQTT, into the FastAPI backend and its databases, through the twin and engines, and out to the dashboard and the Android application. Data from the machine to the twin is automatic. The twin never acts on the machine; its output goes to maintenance staff, who decide what to do.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig3_1_architecture.png}
+\caption{Six-layer architecture of TwinLab}\label{fig:arch}
+\end{figure}
+
+\section{SENSING NODE DESIGN}
+The final node is designed around an ESP32-WROOM-32E with three sensing channels. The block design is fixed and the KiCad schematic is in progress (Table~\ref{tab:node}).
+
+\begin{table}[h]
+\centering\small
+\caption{Sensing node blocks}\label{tab:node}
+\begin{tabularx}{\textwidth}{@{}L{2.4cm}L{3.6cm}Y@{}}
+\toprule
+\hdr Block & Part & Design notes\\
+\midrule
+Vibration & ADXL345 & SPI, output data rate up to 3,200~Hz ($\approx$1.6~kHz usable bandwidth), $\pm$2 to $\pm$16~g~\cite{adxl}. Replaces MPU-6050 (1~kHz)\\
+Temperature & DS18B20 & 1-Wire with 4.7~k$\Omega$ pull-up; probe on the bearing housing. Replaces DHT22, which reads ambient air\\
+Current & SCT-013-030 & Split-core clamp, built-in burden (1~V at 30~A) $\rightarrow$ VCC/2 bias + RC filter $\rightarrow$ ADC~\cite{sct}\\
+MCU & ESP32-WROOM-32E & Feature extraction, Wi-Fi, MQTT\\
+Power / USB & USB-C 5~V, fuse, TVS, AMS1117-3.3; CH340C & 3.3~V rail; flashing and debug\\
+Protection / mount & TVS/ESD on sensor terminals; magnetic enclosure & Industrial environment; non-invasive installation\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\needspace{6\baselineskip}
+\textbf{Known design issue.} The CT output is 1~V RMS at full scale, so its peaks swing $\pm$1.41~V around the 1.65~V bias, from 0.24 to 3.06~V. The ESP32 ADC at 11~dB attenuation is recommended only between about 150 and 2450~mV, so the top of the swing clips from roughly 17~A RMS upward, well below the clamp’s 30~A rating. A scaling stage will be added before the schematic is frozen.
+
+\section{DIGITAL TWIN}
+The twin is a per-asset model built from data, with no physics simulation behind it. It has five functions. At the mid stage the first, third and fifth are implemented; the kinematic model and the maintenance loop are designed but not yet built:
+\begin{itemize}
+\item \textbf{Expected behaviour:} predicts vibration and temperature at the current operating point; anomaly = measured $-$ expected, so a load or speed change is not mistaken for a fault.
+\item \textbf{Kinematic model:} nameplate speed and bearing geometry give the fault frequencies (1$\times$, 2$\times$, BPFO, BPFI) used to name a likely fault class.
+\item \textbf{Prognosis:} projects the health trend to F and estimates time to F.
+\item \textbf{Maintenance loop:} logged repairs reset the baseline; before and after signatures are kept.
+\item \textbf{Visual twin:} a per-machine 3D view in which the part carrying a deviating sensor is highlighted.
+\end{itemize}
+
+\section{PREDICTIVE ENGINE}
+For each window the engine computes the features (RMS, peak, crest factor, kurtosis, and band energy where available), forms the twin residual, and scores it with a per-asset Isolation Forest trained on healthy residuals. The score is mapped to a health index between 0 and 1. The P point is declared when the index leaves its baseline for $k$ of $n$ consecutive windows, which suppresses single-window noise. In the current build the defaults are an index below 0.5 for 5 of the last 8 windows; these were set on healthy validation data and will be tuned per machine. Time to F is estimated from the Theil-Sen slope of the index after P, and is reported as unavailable when no clear downward trend exists; F on the rig is provisionally an index of 0.2 until a physical definition is agreed. A deterministic threshold alert engine runs in parallel and alarms when a machine limit is crossed, whatever the model says; ISO 20816-3 zone limits are not yet implemented in it. An LSTM remaining-useful-life model is future work, once run-to-failure data exists.
+
+\section{VALIDATION DESIGN}
+\begin{table}[h]
+\centering\small
+\caption{Data sources and their purpose}\label{tab:data}
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}YL{3.6cm}@{}}
+\toprule
+\hdr Source & Purpose & Status at mid\\
+\midrule
+Public datasets: CWRU, Paderborn, NASA IMS, XJTU-SY, Lundstr\"om \& O’Nils~\cite{cwru}--\cite{lundstrom} & Develop and benchmark the engine & CWRU benchmark run (Chapter~6)\\
+Bench fault rig & Controlled faults (added mass, loosened mounts) give labelled ground truth & Rig running, healthy data only; no fault trial yet\\
+Selected machines at N.K Engineering Works, at its discretion and with prior written approval & Real healthy baselines, maintenance history, supervised trials & Letter received; visit not yet scheduled\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The rig can currently test only imbalance and looseness. Misalignment needs a shaft and coupler, overheating needs a motor temperature probe, and overload needs current sensing, so these three fault classes have no test path yet.
+
+Performance will be reported as precision, recall, F1, ROC-AUC, false alarms per week, and lead time against a threshold alarm. Baselines are the project’s own threshold engine and an RMS-only detector. No target accuracy is claimed in advance.
+
+% ================= CHAPTER 4 =================
+\chapter{TOOLS AND TECHNOLOGIES}
+
+\begin{table}[h]
+\centering\small
+\caption{Tools and technologies by layer}\label{tab:tools}
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}YL{4.6cm}@{}}
+\toprule
+\hdr Area & Tools & Used for\\
+\midrule
+Sensing hardware & ESP32; MPU6050, SHT31 (bench rig); ADXL345, DS18B20, SCT-013-030 (final node) & Vibration, temperature, current\\
+PCB design & KiCad & Sensing node schematic and layout\\
+Firmware & ESP-IDF (C) on FreeRTOS & Sampling, windowing, on-device features, MQTT client\\
+Transport & MQTT over Wi-Fi, Mosquitto broker & One topic per asset and metric\\
+Backend & Python, FastAPI, Docker Compose & Ingestion, REST endpoints, engines\\
+Storage & InfluxDB (time series), MongoDB (asset registry) & Sensor history; asset and twin data\\
+Machine learning & Python, scikit-learn (Isolation Forest) & Unsupervised engine, health index\\
+Web front end & React; 3D machine models (OpenCAD, Blender, glTF) & Dashboard, twin console, plant floor\\
+Mobile & Kotlin, Jetpack Compose, Firebase Cloud Messaging & Android app with push alerts\\
+Version control & Git, GitHub & Code, pull requests, phase logs\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{EVALUATION METRICS}
+The engine is scored with ROC-AUC, which shows how well the health score ranks faulty windows above healthy ones whatever threshold is used. Alarm quality at a chosen threshold is measured with precision, recall and F1. Two practical measures complete the set: false alarms per week on healthy machines, and lead time, meaning how much earlier P is flagged than a conventional threshold alarm would fire.

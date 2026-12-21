@@ -1,0 +1,142 @@
+% ================= COVER =================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+{\large\bfseries Final Year Design Project -- Mid Report\par}
+\vspace{1.2em}
+{\Large\bfseries TWINLAB: AN INTELLIGENT DIGITAL-TWIN-BASED PREDICTIVE MAINTENANCE SYSTEM FOR PAKISTAN’S INDUSTRIAL ROTATING MACHINERY\par}
+\vspace{1.6em}
+\includegraphics[height=2.6cm]{figures/logo_duet.png}\par
+\vspace{1.6em}
+{\large\bfseries SUBMITTED BY:\par}
+\vspace{0.4em}
+\begin{tabular}{@{}l@{\hspace{2.5em}}l@{}}
+MUHAMMAD ARHAM (GROUP LEADER) & 23-CSE-13\\
+MOHIB ZAHOOR & 23-CSE-17\\
+QAZI MUHAMMAD ISHAQ & 23-CSE-32\\
+HAIDER ALI & 23-CSE-38\\
+\end{tabular}\par
+\vspace{1.4em}
+{\large\bfseries SUPERVISED BY:\par}
+\vspace{0.4em}
+ENGR. FAHAD IQBAL (Supervisor)\\
+PROF. DR. RAMESH KUMAR (Co-Supervisor)\par
+\vspace{1.4em}
+{\bfseries IN COLLABORATION WITH\par}
+\vspace{0.4em}
+\includegraphics[height=1.7cm]{figures/logo_nke.png}\par
+\vfill
+{\bfseries BATCH 2023\\
+DEPARTMENT OF COMPUTER SYSTEM ENGINEERING\\
+DAWOOD UNIVERSITY OF ENGINEERING AND TECHNOLOGY, KARACHI\\
+DECEMBER 2026\par}
+\end{titlepage}
+
+% ================= TITLE PAGE =================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{3cm}
+{\Large\bfseries TWINLAB: AN INTELLIGENT DIGITAL-TWIN-BASED PREDICTIVE MAINTENANCE SYSTEM FOR PAKISTAN’S INDUSTRIAL ROTATING MACHINERY\par}
+\vspace{2em}
+{\large\bfseries BY\par}
+\vspace{0.6em}
+\begin{tabular}{@{}l@{\hspace{2.5em}}l@{}}
+MUHAMMAD ARHAM (GROUP LEADER) & 23-CSE-13\\
+MOHIB ZAHOOR & 23-CSE-17\\
+QAZI MUHAMMAD ISHAQ & 23-CSE-32\\
+HAIDER ALI & 23-CSE-38\\
+\end{tabular}\par
+\vspace{2.5em}
+Mid report submitted in partial fulfillment of the requirements for the Degree of Bachelor of Engineering in\par
+{\bfseries Computer System Engineering\par}
+\vfill
+{\bfseries DEPARTMENT OF COMPUTER SYSTEM ENGINEERING\\
+DAWOOD UNIVERSITY OF ENGINEERING AND TECHNOLOGY, KARACHI\\
+DECEMBER 2026\par}
+\end{titlepage}
+
+% front matter is numbered in roman, starting at ii (the two title pages carry no number)
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+% ================= CERTIFICATE =================
+\unnumchapter{CERTIFICATE}
+This project ``TwinLab: An Intelligent Digital-Twin-Based Predictive Maintenance System for Pakistan’s Industrial Rotating Machinery'' presented by Muhammad Arham, Mohib Zahoor, Qazi Muhammad Ishaq and Haider Ali under the direction of their project supervisor and approved by the project examination committee, has been presented to and accepted as it satisfies the academic requirements in respect of project work prescribed by the Department of Computer System Engineering in partial fulfillment of the requirements for Bachelor of Engineering in Computer System Engineering.
+
+\vspace{3.5cm}
+\noindent\begin{tabularx}{\textwidth}{@{}Y@{\hspace{2em}}Y@{}}
+\rule{0.85\linewidth}{0.4pt} & \rule{0.85\linewidth}{0.4pt}\\
+Engr. Fahad Iqbal (FYDP Supervisor) & Engr. Maria Abdullah (FYDP Coordinator)\\[4.5cm]
+\rule{0.85\linewidth}{0.4pt} & \rule{0.85\linewidth}{0.4pt}\\
+External Examiner & Prof. Dr. Ramesh Kumar (Chairperson)\\
+\end{tabularx}
+
+% ================= ACKNOWLEDGEMENT =================
+\unnumchapter{ACKNOWLEDGEMENT}
+First, we thank Allah, whose help made this work possible.
+
+We are grateful to our supervisor, Engr. Fahad Iqbal, and our co-supervisor, Prof. Dr. Ramesh Kumar, Chairperson of the Department of Computer System Engineering at DUET, for their guidance and for holding this project to a high technical standard. The feedback of the proposal defense panels shaped the scope, the sensing choices and the evaluation plan described in this report.
+
+We thank N.K Engineering Works for agreeing to an industrial collaboration with this project, and our seniors and faculty members who gave their time and advice.
+
+Finally, we thank each other. This project spans hardware, firmware, backend, machine learning and applications, and it has only moved forward because every member carried a part of it.
+
+% ================= DEDICATION =================
+\unnumchapter{DEDICATION}
+We dedicate this work to Allah Ta’ala, who gave us strength and patience; to our parents, whose prayers carried us through; and to our teammates, with whom every test was a lesson and every result a shared one.
+
+% ================= ABSTRACT =================
+\unnumchapter{ABSTRACT}
+Rotating machinery in Pakistani industrial plants, such as motors, pumps, compressors, fans, generator sets and conveyor drives, is mostly maintained reactively: a fault is found only after the machine stops. The low-cost condition-monitoring nodes we found in the literature were tested only in the laboratory, and the one closest to our hardware class streams vibration at about 2~Hz. This project, TwinLab, proposes a non-invasive predictive maintenance system in which a retrofit sensing node streams vibration, temperature and current features to a backend where each machine is represented by a per-asset digital twin. An unsupervised engine (Isolation Forest trained on healthy data only) produces a health index, flags the potential-failure point (P) and estimates time to functional failure (F). Results are shown on a web dashboard and an Android application with push alerts.
+
+At the mid stage, the complete data path (ESP32 $\rightarrow$ MQTT $\rightarrow$ FastAPI $\rightarrow$ InfluxDB/MongoDB $\rightarrow$ dashboard and Android) is built, the digital twin and unsupervised engine are implemented and exercised on simulated machines, and a 12~V DC motor bench rig is running with on-board feature extraction. On a subset of the public CWRU bearing dataset at 3.2~kHz, the engine ranks faulty windows above healthy ones with ROC-AUC $0.935 \pm 0.005$, against $0.791$ for an RMS-only baseline. At its default alarm threshold, however, it flagged 32 to 78\,\% of the 37 healthy test windows depending on the random seed, so no alarm accuracy is claimed. An earlier run that gave 0.979 is withdrawn: it read the healthy files at the wrong sampling rate. No data has yet come from a real industrial machine. The remaining work is the PCB sensing node, fault trials on the rig, and validation on machines at N.K Engineering Works.
+
+\textbf{Keywords:} predictive maintenance, digital twin, condition monitoring, rotating machinery, vibration analysis, anomaly detection, Isolation Forest, industrial IoT, embedded systems.
+
+% ================= CONTENTS =================
+\clearpage
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\tableofcontents
+\clearpage
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\listoffigures
+\addcontentsline{toc}{chapter}{LIST OF FIGURES}
+\clearpage
+\renewcommand{\listtablename}{LIST OF TABLES}
+\listoftables
+\addcontentsline{toc}{chapter}{LIST OF TABLES}
+\clearpage
+
+% ================= ABBREVIATIONS =================
+\unnumchapter{LIST OF ABBREVIATIONS}
+\begin{longtable}{@{}L{3.6cm}L{11cm}@{}}
+ADC & Analog-to-Digital Converter\\
+BPFI / BPFO & Ball Pass Frequency, Inner / Outer race\\
+CT & Current Transformer\\
+CWRU & Case Western Reserve University (bearing dataset)\\
+ESD & Electrostatic Discharge\\
+FCM & Firebase Cloud Messaging\\
+FFT & Fast Fourier Transform\\
+I2C / SPI & Inter-Integrated Circuit / Serial Peripheral Interface\\
+IoT & Internet of Things\\
+ISO & International Organization for Standardization\\
+LSTM & Long Short-Term Memory\\
+MCU & Microcontroller Unit\\
+MQTT & Message Queuing Telemetry Transport\\
+ODR & Output Data Rate\\
+P / F & Potential failure / Functional failure\\
+PCB & Printed Circuit Board\\
+PdM & Predictive Maintenance\\
+PLC & Programmable Logic Controller\\
+RMS & Root Mean Square\\
+ROC-AUC & Area Under the Receiver Operating Characteristic Curve\\
+RUL & Remaining Useful Life\\
+SCADA & Supervisory Control and Data Acquisition\\
+SDG & Sustainable Development Goal\\
+TVS & Transient Voltage Suppressor\\
+WP / WK / EP & Attribute codes of the department's complex engineering problem mapping (see the mapping page at the end)\\
+\end{longtable}
+
+\cleardoublepage
+\pagenumbering{arabic}

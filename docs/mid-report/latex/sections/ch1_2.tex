@@ -1,0 +1,113 @@
+% ================= CHAPTER 1 =================
+\chapter{INTRODUCTION}
+
+\section{OVERVIEW}
+Rotating machines (motors, pumps, compressors, fans, conveyors and generator sets) rarely fail without warning. Imbalance, misalignment, looseness and bearing wear change the vibration signature~\cite{bently,randall}, often with temperature and current, well before the machine stops. Predictive maintenance (PdM) uses these signals to plan a repair before the failure instead of reacting after it.
+
+In Pakistani plants this warning is usually not measured. The Economic Census 2023 counted about 23,000 factories~\cite{pbs}; a Siemens survey of large manufacturers worldwide puts unplanned downtime at 27 hours a month for an average plant~\cite{siemens}; and at one Pakistani food manufacturer a stoppage was estimated at PKR 4 lac per hour~\cite{mian}. Commercial PdM platforms rely on proprietary sensors and closed models or on control-system integration (Chapter~2).
+
+TwinLab is a non-invasive PdM system for this setting. A retrofit node measures vibration, contact temperature and current and computes features on the device. Each machine is represented by a digital twin, a per-asset model of its expected behaviour, and an unsupervised engine learns normal behaviour from healthy data only, reporting a health index, the potential-failure point (P) and time to functional failure (F) to a web dashboard and an Android app. No PLC, SCADA or panel connection is needed.
+
+\section{SCOPE OF PROJECT}
+\textbf{Equipment in scope:} induction motors, centrifugal pumps, air compressors, fans and blowers, generator sets and conveyor drives in industrial plants.
+
+\textbf{Fault classes in scope:} imbalance, misalignment, mechanical looseness, established (not incipient) bearing defects, overheating and overload.
+
+\textbf{Out of scope:} boilers, tanks and chillers; small and medium enterprises; control or actuation of machines; identification of the exact failing sub-part. The twin informs maintenance staff; it never acts on the machine.
+
+\section{PROBLEM STATEMENT OF PROJECT}
+Rotating machinery in Pakistani plants is maintained reactively, and existing low-cost monitoring on commodity MEMS sensors is too slow, load-blind, dependent on failure data plants lack, and unvalidated on real machines (Table~\ref{tab:problems}).
+
+\begin{table}[!ht]
+\centering\footnotesize
+\caption{Problems addressed by the project}\label{tab:problems}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{4.9cm}Y@{}}
+\toprule
+\hdr \# & Problem & Detail\\
+\midrule
+P1 & Faults are found only after the machine stops & Many rotating assets have no condition sensing\\
+P2 & Low-cost MEMS nodes are too slow for mechanical faults & The MPU-6050 caps at 1~kHz; the closest low-cost study streams at $\approx$2~Hz effective~\cite{kolok}\\
+P3 & Fixed thresholds ignore load and speed & A static limit cannot separate a load change from a fault: it alarms late (near F) or falsely\\
+P4 & No labelled failure data on in-service machines & Working machines produce mostly healthy data, so supervised classifiers cannot be trained on them\\
+P5 & No open method validated on real machines & Commercial methods are closed; the low-cost research we found is lab-only~\cite{kolok,brito}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{PROJECT SCOPE \& OBJECTIVES}
+\begin{itemize}
+\item[\textbf{O1:}] Build a non-invasive retrofit system that monitors each machine continuously and pushes alerts to a dashboard and an Android application.
+\item[\textbf{O2:}] Design a PCB sensing node that samples vibration at up to 3.2~kHz, with contact temperature and current, and extracts fault features on the device.
+\item[\textbf{O3:}] Model each machine as a digital twin that predicts expected behaviour at its current operating point, and detect anomalies on the residual.
+\item[\textbf{O4:}] Train an unsupervised Isolation Forest on healthy data only, to detect the P point and estimate time to F.
+\item[\textbf{O5:}] Evaluate the method on public datasets, a bench fault rig and machines at N.K Engineering Works (selected machines, under its collaboration letter and with its prior written approval), and report standard metrics.
+\end{itemize}
+
+\section{SIGNIFICANCE OF THE PROJECT}
+The project targets the gap between closed commercial platforms and lab-only research nodes. The engine learns from healthy data only, so it can run on machines with no failure history. The node is non-invasive, so it can be fitted without stopping production or touching the control system, which the industrial collaboration requires.
+
+\section{STRUCTURE OF THESIS}
+Chapter~2 reviews prior work; Chapter~3 the design; Chapter~4 the tools; Chapter~5 the implementation so far; Chapter~6 the preliminary results and their limits; Chapter~7 the conclusion, remaining work and timeline.
+
+% ================= CHAPTER 2 =================
+\chapter{BACKGROUND AND LITERATURE REVIEW}
+
+\section{BACKGROUND}
+\subsection{The P-F interval}
+A developing fault becomes detectable at a potential-failure point (P) and later reaches functional failure (F), when the machine can no longer do its job. The time between them, the P-F interval, is the window for planned maintenance. In this project F is defined as ISO 20816-3 vibration Zone~D where the standard applies, otherwise the manufacturer’s trip limit. ISO 20816-3 covers industrial machines above 15~kW running at 120 to 30,000~r/min and defines severity zones in velocity RMS~\cite{iso}; acceleration measured by the node must therefore be integrated to velocity before comparison.
+
+\subsection{Vibration features}
+Faults appear in time-domain statistics of a vibration window (RMS, peak, crest factor, kurtosis) and in the spectrum at multiples of running speed~\cite{bently} or at bearing defect frequencies~\cite{randall}. At an output data rate of 3,200~Hz the usable bandwidth is about 1.6~kHz~\cite{adxl}: enough for running-speed faults and established bearing defects, not for incipient high-frequency bearing damage.
+
+\subsection{Unsupervised anomaly detection}
+Isolation Forest~\cite{liu} builds random trees that partition the feature space; anomalous points are isolated in fewer splits than normal ones, so the average path length gives an anomaly score. It trains on normal data only, which suits plants where healthy data is plentiful and labelled failures are rare.
+
+\needspace{0.55\textheight}
+\section{LITERATURE REVIEW}
+Table~\ref{tab:lit} lists the work this project builds on; only sources the team has read are included.
+
+{\small
+\begin{longtable}{@{}L{2.9cm}L{0.9cm}L{3.7cm}L{3.4cm}L{4.7cm}@{}}
+\caption{Literature review}\label{tab:lit}\\
+\toprule
+\hdr Authors / Source & Year & Title & Methods Used & Key Findings / Results\\
+\midrule
+\endfirsthead
+\toprule
+\hdr Authors / Source & Year & Title & Methods Used & Key Findings / Results\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+P. Kolok et al.~\cite{kolok} & 2025 & Low-cost IoT-based predictive maintenance using vibration & ESP32-C6 + MPU-6050; Isolation Forest trained on healthy data & Lab platform, one fault (imbalance), streams at $\approx$2~Hz effective; accuracy 0.729, F1 0.715, ROC-AUC 0.780 (Table 3 of the paper; its text also quotes about 73 and 93.4\,\%); node under 30 euros\\
+S. D. Brito et al.~\cite{brito} & 2025 & Non-intrusive low-cost IoT hardware for pump predictive maintenance & ESP32-S3, piezoelectric sensor and external 16-bit ADC at 100~kHz; transformer autoencoder, GANomaly, Isolation Forest (one-class) & Laboratory pump test bench with valve-induced flow anomalies; best of 150 configurations reached ROC-AUC 1.0, the worst 81.8\,\% accuracy\\
+F. T. Liu, K. M. Ting, Z.-H. Zhou~\cite{liu} & 2008 & Isolation forest & Random isolation trees; path-length anomaly score & Anomalies isolated in fewer splits; trains without labelled anomalies\\
+ISO~\cite{iso} & 2022 & ISO 20816-3: Industrial machinery $>$15~kW, 120--30,000~r/min & Velocity-RMS severity zones A--D & Gives a standard definition of acceptable and damaging vibration levels\\
+Case Western Reserve University~\cite{cwru} & n.d. & Bearing Data Center & Seeded bearing faults, motor test stand, four loads & Labelled healthy and faulty recordings\\
+C. Lessmeier et al.~\cite{lessmeier} & 2016 & Paderborn bearing data set & Artificial and real bearing damage; vibration and current & Fault-classification benchmark with current signals\\
+H. Qiu et al.~\cite{qiu} & 2006 & Wavelet filter-based weak signature detection (NASA IMS) & Run-to-failure bearing test & Run-to-failure data for prognostics\\
+B. Wang et al.~\cite{wang} & 2020 & Hybrid prognostics for bearing RUL (XJTU-SY) & Accelerated degradation tests & Run-to-failure bearing data under several operating conditions\\
+A. Lundstr\"om, M. O’Nils~\cite{lundstrom} & 2023 & Factory-based vibration data for bearing-fault detection & Vibration recorded in a working factory & Real-plant data to test transfer from lab benchmarks\\
+\end{longtable}}
+
+\section{EXISTING SOLUTIONS AND THE GAP}
+Kolok et al.~\cite{kolok} is the closest prior work in hardware class and method: an ESP32 with an MPU-6050 and an Isolation Forest trained on healthy data. It streams at about 2~Hz, tests one fault and ran only in the laboratory. Its text quotes both about 73\,\% and 93.4\,\% accuracy; we use the 0.729 of its Table 3. Brito et al.~\cite{brito} sample at 100~kHz with an ESP32-S3 and a custom piezoelectric front end, and test Isolation Forest among three one-class models, but only on a laboratory pump bench. Commercial platforms work at scale but not openly (Table~\ref{tab:solutions}).
+
+\begin{table}[!ht]
+\centering\small
+\caption{Existing solutions and where they fall short}\label{tab:solutions}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}YY@{}}
+\toprule
+\hdr Solution & Limitation & TwinLab’s approach\\
+\midrule
+Augury~\cite{augury} & Proprietary sensors and closed diagnostic models & Open, documented method on commodity parts\\
+AWS Monitron~\cite{aws} & Closed to new customers since 31 October 2024 & Own backend: ESP32 $\rightarrow$ MQTT $\rightarrow$ FastAPI\\
+IBM Maximo / SAP APM~\cite{ibm,sap} & Enterprise asset-management suites; large integration project & Non-invasive retrofit, no PLC or SCADA\\
+Epsilon Systems, Karachi~\cite{epsilon} & No published method or validation results & Method and metrics reported\\
+Kolok et al.~\cite{kolok} & Streams at $\approx$2~Hz effective, one fault, lab only & Up to 3.2~kHz node, the fault classes of Section~1.2, rig and real machines (planned)\\
+Fixed-threshold alarms & Load-blind; alarm near F, not P & Twin residual and unsupervised engine aimed at P\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Gap statement.} Among the sources reviewed, we found no open, low-cost retrofit system with a documented detection method that is fast enough for mechanical faults and has been evaluated on real industrial machines with published metrics. TwinLab is designed to close this gap; at the mid stage it has been evaluated on public and simulated data only.

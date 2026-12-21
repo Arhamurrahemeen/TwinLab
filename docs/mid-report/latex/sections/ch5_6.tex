@@ -1,0 +1,125 @@
+% ================= CHAPTER 5 =================
+\chapter{IMPLEMENTATION}
+This chapter reports what has been built by the mid stage. Each item states whether it ran on simulated data, on the bench rig, or on public data. No item has run on a real industrial machine.
+
+\section{PHASE 1: END-TO-END DATA PATH (SIMULATED DATA)}
+The first phase built the full data path on an ESP32 running ESP-IDF firmware, publishing over MQTT to a FastAPI backend with InfluxDB and MongoDB, a threshold alert engine, a React dashboard (asset registry, live state, alert feed) and an Android application (asset list, live per-asset detail, 2D twin view). Push alerts were verified end to end on a physical phone through Firebase Cloud Messaging. All Phase~1 data was simulated. Phase~1 showed that the data path works and that no PLC, SCADA or panel connection is needed. It did not measure detection accuracy, field behaviour, latency or reliability. The two sensor limits that led to the ADXL345 and DS18B20 in the final node come from the datasheets and the design review, not from Phase~1 data.
+
+\section{BENCH RIG}
+A bench rig was built around a 12~V 775 DC motor with a PWM speed controller, an MPU6050 accelerometer, an SHT31 ambient sensor and an LM393 speed sensor (Figure~\ref{fig:rig}). The rig is a fault-injection testbed for the vibration pipeline and the engine; it is not a model of an industrial AC machine. A CT clamp cannot read DC current, a DC motor’s signatures differ from an induction motor’s, and ISO 20816-3 does not apply to it. The rig has no current channel yet (an INA219 is on the bench but not wired); current sensing and ISO severity zones will be validated later on an AC motor or at N.K Engineering Works.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/fig5_1_rig.jpg}
+\caption{Bench rig (12 V DC motor, MPU6050, SHT31)}\label{fig:rig}
+\end{figure}
+
+\needspace{7\baselineskip}
+\textbf{Deviation from the proposal.} The ADXL345 module did not work on the rig and will be replaced. The rig therefore runs on the MPU6050 at 500~Hz, which limits rig experiments to imbalance and looseness; bearing defects are evaluated on public data only (Section~6.1).
+
+\subsection{Rig findings}
+\begin{itemize}
+\item The speed sensor missed most slots on the disc (readings 0--845~rpm against more than 3,000~rpm implied by the accelerometer). It was dropped, and the rig is treated as a fixed-speed machine: on the rig the twin reduces to a healthy baseline at one speed.
+\item The rig temperature is the SHT31 ambient reading, not the motor; it will not show motor heating until a contact probe is fitted.
+\item The MPU6050 dropped off the I2C bus three times in about two hours with the motor running, recovering only after a USB power cycle. Wiring or power is the likely cause.
+\item A healthy machine warming up drifts in waveform shape: over 18.6 minutes RMS moved about 3\,\%, while peak, crest factor and kurtosis moved about 17--19\,\%. A model trained early false-alarmed on later healthy data.
+\end{itemize}
+
+\section{FIRMWARE AND ON-DEVICE FEATURES}
+Firmware with on-device feature code was compiled and flashed to the rig’s ESP32 on 21 December 2026. Crest factor and kurtosis are computed on the board and reach the dashboard. FFT band energy has not yet been confirmed on the device.
+
+\section{DIGITAL TWIN AND UNSUPERVISED ENGINE}
+The per-asset digital twin and the unsupervised engine are implemented in the backend (features $\rightarrow$ Isolation Forest $\rightarrow$ health index, P point, time to F), with endpoints for the twin and engine state and a ``Twin and health'' panel in the dashboard. The engine is kept separate from the alert path: it never raises an alert or a push notification on its own. Simulator fault injectors (imbalance, looseness, bearing wear) were added to exercise it. The backend test suite has 94 passing tests.
+
+On the rig, a features-only model was trained on 150 healthy windows (120 for training, 30 for validation) at one steady speed. It is not validated: a 5\,\% tolerance removed false alarms on held-out data, but does not cover long-run drift as the motor warms, and no fault trial has been run. The full health index on the rig needs a baseline recorded shortly before use, or an adaptive baseline; the RMS z-score is currently the more stable real-hardware signal.
+
+\section{TWIN CONSOLE, PLANT FLOOR AND APPLICATIONS}
+A twin console shows one machine at a time: a 3D model with sensor pins, measured against twin-expected values per sensor, the engine panel and a fault-injection strip. A plant-floor view shows a 3D machine hall with status tags from the backend verdict and a worst-first table. Both are demonstrated on NK Demo Plant (Simulated), a fictional plant of simulated machines; it contains no data from N.K Engineering Works. Its machine mix is illustrative: the process chiller is outside the project scope (Section~1.2) and is included only to fill the hall. The 3D models were modelled in OpenCAD and Blender, not scanned. Figures~\ref{fig:fleet} to~\ref{fig:android} show the fleet dashboard, twin console, plant floor and Android application.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig5_2_fleet.png}
+\caption{Fleet dashboard; NK Demo Plant (Simulated) with one simulated motor in DANGER, one generator set in CHECK and the bench rig as NO SIGNAL. The generator set’s CHECK comes from a simulated fuel-level reading; the rig has no fuel sensor. The ``Ask TwinLab'' button is a chat assistant outside the scope of this report}\label{fig:fleet}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[height=0.5\textheight,keepaspectratio]{figures/fig5_3_console.png}
+\caption{Twin console on a simulated motor: (top) healthy, health index 0.90; (bottom) after injected bearing wear, health index 0.09 and P point reached with no vibration alert fired. ``Time to failure'' is a trend extrapolation on a simulated fault ramp, not a validated prediction}\label{fig:console}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig5_4_plant.png}
+\caption{Plant floor view of NK Demo Plant (Simulated), worst-first status table}\label{fig:plant}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig5_5_android.png}
+\caption{Android application: fleet list with one motor in DANGER, machine detail with its 3D twin, and the alert list (simulated machines; the rig tile is NO SIGNAL; the genset's fuel-level alerts come from a simulated reading, since the rig and project have no fuel sensor)}\label{fig:android}
+\end{figure}
+
+% ================= CHAPTER 6 =================
+\chapter{RESULTS AND DISCUSSIONS}
+All results in this chapter come from public or simulated data. They show that the engine and pipeline behave as designed; they are not a measure of performance on real industrial machines.
+
+\section{BENCHMARK ON PUBLIC BEARING DATA (CWRU)}
+\textbf{Protocol.} This benchmark runs a features-only Isolation Forest: the digital twin is not used, because CWRU has almost no speed variation for it to normalise. The subset is the drive-end accelerometer; fault diameters 0.007, 0.014 and 0.021~in.; inner-race, ball and outer-race (6 o'clock) faults; loads of 0 to 3~hp. That is 36 fault recordings at 12~kHz plus four healthy recordings (one per load, files 97 to 100), so ``40 files'' means this subset, not the whole dataset. The split was fixed before results were seen. The engine was trained on the healthy recordings at 0~hp and 1~hp (54 windows at 3.2~kHz, about 15~s of healthy data), its health index calibrated on the healthy recording at 2~hp, and tested on the healthy 3~hp recording against all 36 fault recordings. No fault file was used for training or calibration. Windows are 1~s long with a 0.25~s step; the overlap exists only within a recording, never across the train/test boundary. The fault files are sampled at 12~kHz and the healthy files at 48~kHz; each file was resampled from its own rate to 3.2~kHz, to match the planned node, and to 500~Hz, to match the rig. Five forest seeds were run.
+
+\textbf{How the health index is set.} The index runs from 0 to 1, with 1 for a typical healthy window and 0.5 at the 95th percentile of the anomaly score on the calibration recording (2~hp). ROC-AUC is computed on the raw anomaly score, so it does not depend on this calibration; the alarm threshold of 0.5 does.
+
+\textbf{A withdrawn result.} A first run assumed 12~kHz for every file. That stretched the healthy signal four times in time, so the forest could separate the classes by sampling rate alone. It reported ROC-AUC 0.979 at 3.2~kHz and 1.000 at 500~Hz (with 0.000 for the RMS baseline). Both numbers are withdrawn, and the corrected results below replace them.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/fig6_1_cwru.png}
+\caption{ROC-AUC on CWRU, engine vs RMS-only baseline, with each file resampled from its own rate}\label{fig:cwru}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\caption{CWRU benchmark, ROC-AUC (mean $\pm$ std over 5 forest seeds)}\label{tab:cwru}
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}L{2.7cm}L{2.7cm}Y@{}}
+\toprule
+\hdr Detector & 3.2~kHz & 500~Hz & Note\\
+\midrule
+TwinLab engine (Isolation Forest) & $0.935 \pm 0.005$ & $0.904 \pm 0.011$ & Variation over forest seeds only\\
+RMS-only baseline & 0.791 & 0.745 & Fixed score, no seed\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\needspace{9\baselineskip}
+\textbf{What this does and does not show.} ROC-AUC measures how well windows are ranked, not alarm performance. At the default alarm threshold the engine flagged 32 to 78\,\% of the 37 healthy 3~hp test windows at 3.2~kHz (16 to 43\,\% at 500~Hz), depending on the seed, because CWRU has no speed variation for a twin to normalise: the threshold was calibrated at 2~hp and tested at 3~hp, so the load shift pushes healthy windows below 0.5. Therefore no precision, recall or F1 is reported. The result is also likely optimistic: there is only one healthy test recording (about 10~s, 37 overlapping windows), so the healthy side of the test is small, and healthy and faulty recordings differ in load and session as well as fault, so part of the separation may come from recording differences. The simple RMS baseline is better at alarms: at its 3-sigma threshold it flagged none of the healthy test windows and caught 64\,\% of the fault windows at 3.2~kHz (21\,\% at 500~Hz). The engine ranks windows better but false-alarms on many healthy ones, and the two results are reported side by side for that reason.
+
+\section{SIMULATOR EVALUATION}
+On simulated machines (a pipeline check only), the engine produced no false P points in 50.4 hours of held-out healthy data. An imbalance fault was flagged at 6\,\% severity, 3.1 hours before an RMS threshold alarm, and looseness and bearing wear were detected at 4--7\,\% severity while the RMS threshold never fired. These numbers depend on how the simulator models faults and do not transfer to real machines.
+
+\section{LIVE RUN ON A SIMULATED MACHINE}
+A simulated compressor was trained on 151 healthy windows and run live through the full pipeline. It produced no P points in 30 healthy windows. Imbalance, looseness and bearing wear each drove the health index to 0.12--0.17, with the P point firing 6--8~s after the fault ramp began, and the index recovered to about 0.65 after the fault was cleared. The run exposed a training bug (training on 2~s means while live scoring used single samples), which was fixed.
+
+\section{PLANT FLOOR RESPONSE (SIMULATED)}
+In the twin console (Figure~\ref{fig:console}), injected bearing wear on a simulated motor drove the health index from 0.90 to 0.09 and reached the P point while the vibration threshold alert had not fired. The vibration limit here is a 0.1~g placeholder and the fault was injected by our own simulator, so this shows that the pipeline runs end to end; it does not show that the twin warns earlier than a calibrated alarm would. On the plant floor, an injected imbalance moved the backend status from OK to DANGER in 44.6~s, a reset recovered in 2~s, and a simulated sensor going offline was shown as NO SIGNAL after 62.7~s. The vibration rule currently jumps from OK to DANGER with no intermediate CHECK state, and its threshold is still an uncalibrated placeholder.
+
+\section{PROGRESS AGAINST THE PLAN}
+Software work is ahead of plan; hardware and field work are behind. The recovery plan is in Section~7.2. Table~\ref{tab:milestones} gives the detail.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Mid milestones, plan vs actual (Oct--Dec 2026)}\label{tab:milestones}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{3.3cm}L{1.6cm}YL{1.7cm}@{}}
+\toprule
+\hdr \# & Task & Planned & Actual at mid & Status\\
+\midrule
+1 & PCB schematic and layout & Oct--Nov & Block design fixed; KiCad schematic in progress & Behind\\
+2 & Sensor upgrade firmware & Oct--Nov & ADXL345 not working on rig (to be replaced); rig on MPU6050; no current channel on the rig yet (INA219 not wired) & Partial\\
+3 & N.K Engineering Works visit, assets, approval & Oct--Dec & Letter NK-003 (5 Oct 2026) received; visit not yet scheduled; per-installation approval not yet requested & Partial\\
+4 & Bench rig and fault trials & Nov--Dec & Rig built and running; healthy data only & Partial\\
+5 & Edge feature extraction & Nov--Dec & Crest factor and kurtosis on the board; FFT bands not confirmed & Partial\\
+6 & Predictive engine on public data & Dec--Jan & Built; CWRU benchmark corrected and re-run (ROC-AUC only) & Built\\
+7 & Digital twin model & Dec--Feb & Built and run on simulated machines; console and plant floor & On track (simulated)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
