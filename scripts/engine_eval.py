@@ -32,7 +32,13 @@ from fetch_cwru import FAULTS, NORMAL                         # noqa: E402
 DATA = ROOT / "data" / "cwru"
 OUT = ROOT / "docs" / "eval"
 NOMINAL_RPM = {0: 1797.0, 1: 1772.0, 2: 1750.0, 3: 1730.0}
-FS_SOURCE = 12000.0
+FS_FAULT = 12000.0                 # fault files 105-286 (drive end, 12 kHz)
+FS_NORMAL = 48000.0                # healthy baseline files 97-100 were recorded at 48 kHz (about 484k samples for 10 s)
+NORMAL_FILES = (97, 98, 99, 100)
+
+
+def fs_source(n: int) -> float:
+    return FS_NORMAL if n in NORMAL_FILES else FS_FAULT
 WIN_S, HOP_S = 1.0, 0.25
 SEEDS = (0, 1, 2, 3, 4)
 
@@ -49,7 +55,10 @@ def load_file(n: int, load: int):
 def rows_for(n: int, load: int, profile: int) -> list[dict]:
     from scipy.signal import resample_poly
     x, rpm = load_file(n, load)
-    x, fs = (resample_poly(x, 4, 15), 3200.0) if profile == 3200 else (resample_poly(x, 1, 24), 500.0)
+    fs_in = fs_source(n)
+    fs = 3200.0 if profile == 3200 else 500.0
+    g = int(np.gcd(int(fs_in), int(fs)))
+    x = resample_poly(x, int(fs) // g, int(fs_in) // g)
     rows = []
     for w in windows(x, fs, WIN_S, HOP_S):
         r = extract(w, fs, rpm)
@@ -119,8 +128,9 @@ def markdown(res: dict) -> str:
     reported: on CWRU the healthy edge is set at 2 hp and healthy 3 hp windows sit outside it, so they would mislead."""
     E, B = res["engine"], res["baseline_rms_3sigma"]
     L = [f"# CWRU benchmark — {res['profile_hz']} Hz profile", "",
-         "Public-dataset result (Case Western Reserve University bearing data, 12 kHz drive end, resampled). "
-         "Features-only Isolation Forest, trained on healthy windows of loads 0-1 hp; test = healthy load 3 hp + all fault files. "
+         "Public-dataset result (Case Western Reserve University bearing data, drive end; fault files 12 kHz, healthy baseline files 48 kHz, each resampled from its own rate). "
+         "Features-only Isolation Forest (no twin), trained on healthy windows of loads 0-1 hp; test = healthy load 3 hp + all 36 fault files "
+         "(drive end, fault sizes 0.007/0.014/0.021 in., inner race, ball, outer race at 6 o'clock, loads 0-3 hp; not the whole dataset). "
          "Not a claim about any real TwinLab machine.", "",
          f"Windows: train {res['train_windows']}, test healthy {res['test_healthy_windows']}, test fault {res['test_fault_windows']}. "
          f"Mean ± std over {len(E)} forest seeds.", "",
@@ -131,10 +141,12 @@ def markdown(res: dict) -> str:
          "## Limitation: alarm threshold not reported",
          "ROC-AUC measures how well the score separates faulty from healthy windows at any threshold. A fixed alarm threshold "
          "(health index < 0.5) is **not** reported: CWRU has almost no speed variation, so there is no twin to normalise load, and "
-         "the healthy edge is set on 2 hp data while the healthy test windows are 3 hp. At that threshold the engine flags most "
-         "healthy 3 hp windows, so precision/recall/F1 would be misleading. Per-machine threshold calibration is needed on a real "
+         "the healthy edge is set on 2 hp data while the healthy test windows are 3 hp. At that threshold the engine flags a large share of the "
+         "healthy 3 hp test windows (see the false_alarm_rate_healthy field per seed in the JSON; the healthy test set is one recording), so precision/recall/F1 would be misleading. Per-machine threshold calibration is needed on a real "
          "machine and is part of the live twin path, which this benchmark does not exercise.",
-         "A 500 Hz baseline AUC below 0.5 means faults have lower low-frequency RMS than the healthy 3 hp windows.", ""]
+         "Correction 2026-12-21: the first version of this script assumed 12 kHz for every file. The healthy files (97-100) are 48 kHz, so "
+         "their signal was stretched four times in time and the classes could be separated by sampling rate. Those results (0.979 and 1.000) are withdrawn "
+         "(docs/eval/withdrawn-single-rate/); each file is now resampled from its own rate.", ""]
     return "\n".join(L) + "\n"
 
 

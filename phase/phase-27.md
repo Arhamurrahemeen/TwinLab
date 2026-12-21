@@ -25,7 +25,7 @@ cd frontend; npm run dev        # http://localhost:5173/#/console/<device_id>
 ## Expected outcome
 - Opening a simulated machine shows the model, pins, expected-vs-measured per sensor and the engine panel; injecting a fault raises sigma, tints the part, drops the health index, and shows the P-point.
 - Real rig shows REAL SENSOR, no fault strip, no fuel/current claims.
-- CWRU tab states 0.979 vs 0.558 RMS and the alarm-threshold limitation.
+- CWRU tab states the engine vs RMS ROC-AUC and the alarm-threshold limitation (originally 0.979 vs 0.558; those numbers were withdrawn on 2026-12-21, see phase-26; the tab reads `docs/eval/cwru_3200.json`, now 0.935 vs 0.791).
 - Verified in a real browser, dark and light. No UI unit tests (project rule).
 
 ---

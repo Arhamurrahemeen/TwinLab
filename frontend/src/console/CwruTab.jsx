@@ -31,7 +31,10 @@ export default function CwruTab() {
 
   const seeds = d.engine ?? []
   const mean = seeds.reduce((a, s) => a + s.auc, 0) / (seeds.length || 1)
-  const far = seeds.length ? Math.min(...seeds.map((s) => s.false_alarm_rate_healthy)) : null
+  const fa = seeds.map((s) => s.false_alarm_rate_healthy)
+  const farLo = fa.length ? Math.min(...fa) : null
+  const farHi = fa.length ? Math.max(...fa) : null
+  const pct = (x) => Math.round(x * 100)
   const base = d.baseline_rms_3sigma
 
   return (
@@ -42,7 +45,7 @@ export default function CwruTab() {
       <Bar label="Published reference" note="quoted, not re-run" value={REFERENCE_AUC} kind="is-ref" />
       <Bar label="RMS threshold baseline" value={base.auc} kind="is-base" />
       <p className="cw-limit">
-        <b>Limit:</b> this is a ranking score, not an alarm. With a fixed alarm threshold the engine flags {far == null ? 'most' : `${Math.round(far * 100)}% of`} healthy 3 hp windows,
+        <b>Limit:</b> this is a ranking score, not an alarm. With a fixed alarm threshold the engine flags {farLo == null ? 'many' : farLo === farHi ? `${pct(farLo)}% of` : `${pct(farLo)} to ${pct(farHi)}% of`} the {d.test_healthy_windows} healthy 3 hp windows (one recording, depending on the seed),
         because CWRU has no speed variation for the twin to normalise and the healthy edge was set on 2 hp data.
         Threshold calibration happens per machine on the live path, which this benchmark does not exercise.
       </p>
